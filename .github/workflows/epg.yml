@@ -59,3 +59,18 @@ jobs:
           if [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
             gh api -X PUT "repos/${{ github.repository }}/actions/workflows/epg.yml/enable" && echo "eletben tartas OK" || true
           fi
+
+      # Régi futások automatikus törlése (naponta egyszer), hogy az Actions lista rövid maradjon.
+      - name: Regi futasok torlese
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
+            CUTOFF=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+            gh api --paginate "repos/${{ github.repository }}/actions/runs?per_page=100" \
+              --jq ".workflow_runs[] | select(.created_at < \"$CUTOFF\") | .id" |
+            while read -r id; do
+              gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" >/dev/null && echo "torolve: $id" || true
+            done
+          fi
