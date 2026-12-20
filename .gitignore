@@ -1,0 +1,14 @@
+# Helyi, NEM kerül fel a GitHubra
+output/
+public/
+__pycache__/
+*.pyc
+.epg_token
+TITKOS_LINK.txt
+# személyes / otthoni hálózat - csak a gépen marad
+PROJEKT_ALLAPOT.md
+FOLYTATAS.txt
+router_check.bat
+router_check.sh
+router_report.txt
+*.bat

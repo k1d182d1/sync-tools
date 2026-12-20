@@ -1,0 +1,59 @@
+name: EPG frissites
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # 30 percenként (nem pont egészkor, mert akkor zsúfolt a GitHub)
+  workflow_dispatch:          # kézi indítás az Actions fülön
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: epg
+  cancel-in-progress: false
+
+jobs:
+  epg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: EPG generalas
+        env:
+          EPG_TOKEN: ${{ secrets.EPG_TOKEN }}
+        run: |
+          if [ -z "$EPG_TOKEN" ]; then echo "HIBA: hianyzik az EPG_TOKEN secret"; exit 1; fi
+          BASE="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          python epg.py --out "public/$EPG_TOKEN" --state-url "$BASE/$EPG_TOKEN/state.json.gz"
+          printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
+          printf '<!doctype html><meta name="robots" content="noindex"><title>.</title>\n' > public/index.html
+          touch public/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # A GitHub 60 nap inaktivitás után leállítja az időzítést nyilvános repóban.
+      # Naponta egyszer újra "engedélyezzük" a workflow-t, így ez nem fordul elő.
+      - name: Eletben tartas
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/epg.yml/enable" && echo "eletben tartas OK" || true
+          fi

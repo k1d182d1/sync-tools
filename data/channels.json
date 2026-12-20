@@ -1,0 +1,1381 @@
+[
+ {
+  "id": "360tunebox.hu",
+  "name": "360 TuneBox",
+  "musortv": "360TUNEBOX",
+  "porthu": null,
+  "tvmustra": "360TUNEBOX"
+ },
+ {
+  "id": "7tv.hu",
+  "name": "7.TV",
+  "musortv": "7TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "9tv.hu",
+  "name": "9.Tv",
+  "musortv": null,
+  "porthu": "tvchannel-265",
+  "tvmustra": null
+ },
+ {
+  "id": "aljazeera.hu",
+  "name": "Al Jazeera (English)",
+  "musortv": null,
+  "porthu": "tvchannel-150",
+  "tvmustra": "ALJAZEERA"
+ },
+ {
+  "id": "amc.hu",
+  "name": "AMC",
+  "musortv": "AMC",
+  "porthu": "tvchannel-139",
+  "tvmustra": "AMC"
+ },
+ {
+  "id": "animalplanet.hu",
+  "name": "Animal Planet",
+  "musortv": "ANIMAL",
+  "porthu": "tvchannel-82",
+  "tvmustra": "ANIMALPLANETHD"
+ },
+ {
+  "id": "animalplanethd.hu",
+  "name": "Animal Planet HD",
+  "musortv": null,
+  "porthu": "tvchannel-231",
+  "tvmustra": null
+ },
+ {
+  "id": "apostoltv.hu",
+  "name": "Apostol TV",
+  "musortv": "APOSTOL_TV",
+  "porthu": "tvchannel-371",
+  "tvmustra": "APOSTOL_TV"
+ },
+ {
+  "id": "arena4.hu",
+  "name": "Arena4",
+  "musortv": "ARENA4",
+  "porthu": "tvchannel-370",
+  "tvmustra": "ARENA4"
+ },
+ {
+  "id": "atv.hu",
+  "name": "ATV",
+  "musortv": "ATV",
+  "porthu": "tvchannel-15",
+  "tvmustra": "ATV"
+ },
+ {
+  "id": "atvextra.hu",
+  "name": "ATV Extra",
+  "musortv": "ATV_EXTRA",
+  "porthu": "tvchannel-363",
+  "tvmustra": "ATVEXTRA"
+ },
+ {
+  "id": "automotorsporttv.hu",
+  "name": "Auto Motor Sport TV",
+  "musortv": "AUTO_MOTOR_SPORT",
+  "porthu": "tvchannel-367",
+  "tvmustra": null
+ },
+ {
+  "id": "axn.hu",
+  "name": "AXN",
+  "musortv": "AXN",
+  "porthu": "tvchannel-42",
+  "tvmustra": "AXN"
+ },
+ {
+  "id": "axncrime.hu",
+  "name": "AXN Crime",
+  "musortv": "AXN_CRIME",
+  "porthu": "tvchannel-138",
+  "tvmustra": "AXN_CRIME"
+ },
+ {
+  "id": "babytv.hu",
+  "name": "Baby TV (English)",
+  "musortv": "BABYTV",
+  "porthu": "tvchannel-153",
+  "tvmustra": "BABYTV"
+ },
+ {
+  "id": "babyfirst.hu",
+  "name": "Babyfirst (English)",
+  "musortv": null,
+  "porthu": "tvchannel-170",
+  "tvmustra": "BABYFIRST"
+ },
+ {
+  "id": "balatontelevizio.hu",
+  "name": "Balaton Televízió",
+  "musortv": "BALATON_TV",
+  "porthu": "tvchannel-297",
+  "tvmustra": "BALATONTV"
+ },
+ {
+  "id": "bbcearth.hu",
+  "name": "BBC Earth",
+  "musortv": "BBC_EARTH",
+  "porthu": "tvchannel-251",
+  "tvmustra": "BBCEARTH"
+ },
+ {
+  "id": "bbcfirst.hu",
+  "name": "BBC First",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "BBCFIRST"
+ },
+ {
+  "id": "bbcworld.hu",
+  "name": "BBC World",
+  "musortv": "BBCWORLD",
+  "porthu": "tvchannel-126",
+  "tvmustra": null
+ },
+ {
+  "id": "bloomberg.hu",
+  "name": "Bloomberg (English)",
+  "musortv": null,
+  "porthu": "tvchannel-218",
+  "tvmustra": null
+ },
+ {
+  "id": "budapesttvhd.hu",
+  "name": "Budapest TV HD",
+  "musortv": "BUDAPEST_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "canal+action.hu",
+  "name": "Canal+ Action",
+  "musortv": "CANAL_PLUS_ACTION",
+  "porthu": null,
+  "tvmustra": "CANAL_PLUS_ACTION"
+ },
+ {
+  "id": "cartoonnetwork.hu",
+  "name": "Cartoon Network",
+  "musortv": "CARTOON",
+  "porthu": "tvchannel-91",
+  "tvmustra": "CARTOON"
+ },
+ {
+  "id": "cartoonito.hu",
+  "name": "Cartoonito",
+  "musortv": "CARTOONITO",
+  "porthu": "tvchannel-77",
+  "tvmustra": "CARTOONITO"
+ },
+ {
+  "id": "channelonerussia.hu",
+  "name": "Channel One Russia (Russian)",
+  "musortv": null,
+  "porthu": "tvchannel-149",
+  "tvmustra": null
+ },
+ {
+  "id": "cinemax.hu",
+  "name": "Cinemax",
+  "musortv": "CINEMAX",
+  "porthu": "tvchannel-47",
+  "tvmustra": "CINEMAX"
+ },
+ {
+  "id": "cinemax2.hu",
+  "name": "Cinemax 2",
+  "musortv": "CINEMAX2",
+  "porthu": "tvchannel-60",
+  "tvmustra": "CINEMAX2"
+ },
+ {
+  "id": "cnbc.hu",
+  "name": "CNBC",
+  "musortv": "CNBC",
+  "porthu": "tvchannel-68",
+  "tvmustra": null
+ },
+ {
+  "id": "cnn.hu",
+  "name": "CNN (English)",
+  "musortv": "CNN",
+  "porthu": "tvchannel-4",
+  "tvmustra": "CNN"
+ },
+ {
+  "id": "cool.hu",
+  "name": "Cool",
+  "musortv": "COOL",
+  "porthu": "tvchannel-79",
+  "tvmustra": "COOL"
+ },
+ {
+  "id": "crime+investigation.hu",
+  "name": "Crime + Investigation",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "CRIME_INVESTIGATION"
+ },
+ {
+  "id": "d1tv.hu",
+  "name": "D1 TV",
+  "musortv": "D1TV",
+  "porthu": "tvchannel-134",
+  "tvmustra": "D1"
+ },
+ {
+  "id": "davincitv.hu",
+  "name": "Da Vinci TV",
+  "musortv": "DAVINCI",
+  "porthu": "tvchannel-202",
+  "tvmustra": "DAVINCILEARNING"
+ },
+ {
+  "id": "debrecentv.hu",
+  "name": "Debrecen TV",
+  "musortv": "DEBRECEN_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "dikhtv.hu",
+  "name": "Dikh TV (HD)",
+  "musortv": "DIKH_TV",
+  "porthu": null,
+  "tvmustra": "DIKHTV"
+ },
+ {
+  "id": "directone.hu",
+  "name": "Direct One",
+  "musortv": null,
+  "porthu": "tvchannel-378",
+  "tvmustra": null
+ },
+ {
+  "id": "discoverychannel.hu",
+  "name": "Discovery Channel",
+  "musortv": "DISCOVERY",
+  "porthu": "tvchannel-83",
+  "tvmustra": "DISCOVERYCHANNEL"
+ },
+ {
+  "id": "discoveryturboxtra.hu",
+  "name": "Discovery Turbo Xtra",
+  "musortv": null,
+  "porthu": "tvchannel-298",
+  "tvmustra": null
+ },
+ {
+  "id": "disneychannel.hu",
+  "name": "Disney Channel",
+  "musortv": "DISNEY",
+  "porthu": "tvchannel-35",
+  "tvmustra": "DISNEY"
+ },
+ {
+  "id": "docubox.hu",
+  "name": "Docubox (HD)",
+  "musortv": "DOCUBOX_EN",
+  "porthu": null,
+  "tvmustra": "DOCUBOX"
+ },
+ {
+  "id": "ducktv.hu",
+  "name": "Duck TV",
+  "musortv": "DUCKHD",
+  "porthu": "tvchannel-156",
+  "tvmustra": "DUCKTV"
+ },
+ {
+  "id": "dunatelevizio.hu",
+  "name": "DUNA Televízió",
+  "musortv": "DUNA",
+  "porthu": "tvchannel-6",
+  "tvmustra": "DUNA"
+ },
+ {
+  "id": "dunaworld.hu",
+  "name": "Duna World",
+  "musortv": "DUNAWORLD",
+  "porthu": "tvchannel-103",
+  "tvmustra": "DUNAWORLD"
+ },
+ {
+  "id": "eentertainment.hu",
+  "name": "E! Entertainment (HD)",
+  "musortv": "E_ENTERTAINMENT",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "elsokerulettvhd.hu",
+  "name": "Első Kerület TV HD",
+  "musortv": "ELSO_KERULET_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "englishclubtv.hu",
+  "name": "English Club TV",
+  "musortv": "ENGLISH_CLUB_TV",
+  "porthu": null,
+  "tvmustra": "ENGLISH_CLUB_TV"
+ },
+ {
+  "id": "erdelytv.hu",
+  "name": "Erdély TV",
+  "musortv": "ERDELY_TV",
+  "porthu": "tvchannel-222",
+  "tvmustra": null
+ },
+ {
+  "id": "euronews.hu",
+  "name": "Euronews",
+  "musortv": "EURONEWS",
+  "porthu": "tvchannel-71",
+  "tvmustra": "EURONEWS"
+ },
+ {
+  "id": "eurosport1.hu",
+  "name": "Eurosport 1",
+  "musortv": "EUROSPORT",
+  "porthu": "tvchannel-94",
+  "tvmustra": "EUROSPORT"
+ },
+ {
+  "id": "eurosport2.hu",
+  "name": "Eurosport 2",
+  "musortv": "EUROSPORT2",
+  "porthu": "tvchannel-37",
+  "tvmustra": "EUROSPORT2"
+ },
+ {
+  "id": "eurosport4k.hu",
+  "name": "Eurosport 4K",
+  "musortv": "EUROSPORT4K",
+  "porthu": null,
+  "tvmustra": "EUROSPORT4K"
+ },
+ {
+  "id": "ewtn.hu",
+  "name": "EWTN",
+  "musortv": "BONUM",
+  "porthu": "tvchannel-275",
+  "tvmustra": "EWTN"
+ },
+ {
+  "id": "extremesports.hu",
+  "name": "Extreme Sports",
+  "musortv": "EXTREMESP",
+  "porthu": "tvchannel-98",
+  "tvmustra": "EXTREMESPORTS"
+ },
+ {
+  "id": "fashiontv.hu",
+  "name": "Fashion TV",
+  "musortv": "FASHIONTV",
+  "porthu": "tvchannel-368",
+  "tvmustra": "FTV"
+ },
+ {
+  "id": "fashiontvhd.hu",
+  "name": "Fashion TV HD",
+  "musortv": "FTVHD",
+  "porthu": null,
+  "tvmustra": "FTVHD"
+ },
+ {
+  "id": "fashionbox.hu",
+  "name": "Fashionbox",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "FASHIONBOX"
+ },
+ {
+  "id": "fehervartv.hu",
+  "name": "Fehérvár TV",
+  "musortv": "FEHERVAR_TV",
+  "porthu": "tvchannel-266",
+  "tvmustra": null
+ },
+ {
+  "id": "fem3.hu",
+  "name": "FEM3",
+  "musortv": "FEM3",
+  "porthu": "tvchannel-307",
+  "tvmustra": "FEM3"
+ },
+ {
+  "id": "fightboxhd.hu",
+  "name": "Fightbox HD",
+  "musortv": "FIGHTBOX_EN",
+  "porthu": null,
+  "tvmustra": "FIGHTBOX"
+ },
+ {
+  "id": "filmmania.hu",
+  "name": "Film Mánia",
+  "musortv": "FILMMANIA",
+  "porthu": "tvchannel-95",
+  "tvmustra": "FILMMANIA"
+ },
+ {
+  "id": "film+.hu",
+  "name": "Film+",
+  "musortv": "FILMPLUS",
+  "porthu": "tvchannel-32",
+  "tvmustra": "FILMPLUSSZ"
+ },
+ {
+  "id": "film4.hu",
+  "name": "Film4",
+  "musortv": "FILM4",
+  "porthu": "tvchannel-359",
+  "tvmustra": "FILM4"
+ },
+ {
+  "id": "filmboxarthouse.hu",
+  "name": "Filmbox Arthouse",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "FILMBOXARTHOUSE"
+ },
+ {
+  "id": "filmbox+comedy.hu",
+  "name": "FILMBOX+ comedy",
+  "musortv": "FILMBOX_PLUS_COMEDY",
+  "porthu": "tvchannel-227",
+  "tvmustra": "FILMBOX_PLUSZ_COMEDY"
+ },
+ {
+  "id": "filmbox+emotion.hu",
+  "name": "FILMBOX+ emotion",
+  "musortv": "FILMBOX_PLUS_EMOTION",
+  "porthu": "tvchannel-173",
+  "tvmustra": "FILMBOX_PLUSZ_EMOTION"
+ },
+ {
+  "id": "filmbox+festival.hu",
+  "name": "Filmbox+ Festival",
+  "musortv": "FILMBOX_PLUS_FESTIVAL",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "filmbox+loveandcrime.hu",
+  "name": "FILMBOX+ love&crime",
+  "musortv": "FILMBOX_PLUS_LOVE_CRIME",
+  "porthu": "tvchannel-224",
+  "tvmustra": "FILMBOX_PLUSZ_LOVE_CRIME"
+ },
+ {
+  "id": "filmbox+one.hu",
+  "name": "FILMBOX+ one",
+  "musortv": "FILMBOX_PLUS_ONE",
+  "porthu": "tvchannel-226",
+  "tvmustra": "FILMBOX_PLUSZ_ONE"
+ },
+ {
+  "id": "filmbox+hits.hu",
+  "name": "Filmbox+ hits",
+  "musortv": "FILMBOX_PLUS_HITS",
+  "porthu": "tvchannel-177",
+  "tvmustra": "FILMBOX_PLUSZ_HITS"
+ },
+ {
+  "id": "filmcafe.hu",
+  "name": "Filmcafe",
+  "musortv": "FILMCAFE",
+  "porthu": "tvchannel-89",
+  "tvmustra": "FILMCAFE"
+ },
+ {
+  "id": "fishingandhunting.hu",
+  "name": "Fishing & Hunting",
+  "musortv": "FISHING_HUNTING",
+  "porthu": "tvchannel-176",
+  "tvmustra": "FH"
+ },
+ {
+  "id": "fithd.hu",
+  "name": "Fit HD",
+  "musortv": "FIT_HD",
+  "porthu": "tvchannel-282",
+  "tvmustra": "FITHD"
+ },
+ {
+  "id": "foodnetwork.hu",
+  "name": "Food Network",
+  "musortv": "FOODNETWORK",
+  "porthu": "tvchannel-285",
+  "tvmustra": "FOODNETWORK"
+ },
+ {
+  "id": "funboxultrahd4k.hu",
+  "name": "Funbox UltraHD 4K",
+  "musortv": "FUNBOX_UHD",
+  "porthu": null,
+  "tvmustra": "FUNBOX"
+ },
+ {
+  "id": "galaxy4.hu",
+  "name": "Galaxy4",
+  "musortv": "GALAXY",
+  "porthu": "tvchannel-284",
+  "tvmustra": "GALAXY4"
+ },
+ {
+  "id": "gametoon.hu",
+  "name": "Gametoon (HD)",
+  "musortv": "GAMETOON",
+  "porthu": null,
+  "tvmustra": "GAMETOON"
+ },
+ {
+  "id": "ginx.hu",
+  "name": "Ginx",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "GINX"
+ },
+ {
+  "id": "gotthardtv.hu",
+  "name": "Gotthárd TV",
+  "musortv": null,
+  "porthu": "tvchannel-188",
+  "tvmustra": null
+ },
+ {
+  "id": "gyongyositv.hu",
+  "name": "Gyöngyösi TV",
+  "musortv": "GYONGYOS_TV",
+  "porthu": "tvchannel-278",
+  "tvmustra": null
+ },
+ {
+  "id": "hbo.hu",
+  "name": "HBO",
+  "musortv": "HBOHD",
+  "porthu": "tvchannel-8",
+  "tvmustra": "HBO"
+ },
+ {
+  "id": "hbo2.hu",
+  "name": "HBO 2",
+  "musortv": "HBO2",
+  "porthu": "tvchannel-59",
+  "tvmustra": "HBO2"
+ },
+ {
+  "id": "hbo3.hu",
+  "name": "HBO 3",
+  "musortv": "HBO3",
+  "porthu": "tvchannel-143",
+  "tvmustra": "HBO3"
+ },
+ {
+  "id": "hegyvidektv.hu",
+  "name": "Hegyvidék TV",
+  "musortv": "HEGYVIDEK_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "hetitv.hu",
+  "name": "Heti TV",
+  "musortv": "HETI_TV",
+  "porthu": "tvchannel-313",
+  "tvmustra": null
+ },
+ {
+  "id": "hgtv.hu",
+  "name": "HGTV",
+  "musortv": "HGTV",
+  "porthu": "tvchannel-397",
+  "tvmustra": "HGTV"
+ },
+ {
+  "id": "history.hu",
+  "name": "HISTORY",
+  "musortv": "HISTORYHD",
+  "porthu": "tvchannel-182",
+  "tvmustra": "THEHISTORYCHANNEL"
+ },
+ {
+  "id": "history2.hu",
+  "name": "History2",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "HISTORY2"
+ },
+ {
+  "id": "hirtv.hu",
+  "name": "Hír TV",
+  "musortv": "HIRTV",
+  "porthu": "tvchannel-10",
+  "tvmustra": "HIRTV"
+ },
+ {
+  "id": "investigationdiscovery.hu",
+  "name": "Investigation Discovery",
+  "musortv": "ID",
+  "porthu": "tvchannel-279",
+  "tvmustra": "DISCOVERYID"
+ },
+ {
+  "id": "izauratv.hu",
+  "name": "Izaura TV",
+  "musortv": "IZAURA_TV",
+  "porthu": "tvchannel-304",
+  "tvmustra": "IZAURATV"
+ },
+ {
+  "id": "jazztv.hu",
+  "name": "Jazz TV (HD)",
+  "musortv": "JAZZ_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "jimjam.hu",
+  "name": "JimJam",
+  "musortv": "JIMJAM",
+  "porthu": "tvchannel-197",
+  "tvmustra": "JIMJAM"
+ },
+ {
+  "id": "jockytv.hu",
+  "name": "Jocky TV",
+  "musortv": "JOCKYTV",
+  "porthu": "tvchannel-364",
+  "tvmustra": "JOCKYTV"
+ },
+ {
+  "id": "kapostv.hu",
+  "name": "Kapos TV",
+  "musortv": "KAPOS_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "kecskemetitelevizio.hu",
+  "name": "Kecskeméti Televízió",
+  "musortv": null,
+  "porthu": "tvchannel-196",
+  "tvmustra": null
+ },
+ {
+  "id": "kereszturitelevizio.hu",
+  "name": "Keresztúri Televízió",
+  "musortv": null,
+  "porthu": "tvchannel-300",
+  "tvmustra": null
+ },
+ {
+  "id": "kolyokklub.hu",
+  "name": "Kölyök Klub",
+  "musortv": "KOLYOK_KLUB",
+  "porthu": "tvchannel-379",
+  "tvmustra": "KOLYOKKLUB"
+ },
+ {
+  "id": "lifetv.hu",
+  "name": "LifeTv",
+  "musortv": "LIFE_TV",
+  "porthu": "tvchannel-212",
+  "tvmustra": "LIFETV"
+ },
+ {
+  "id": "lovenature.hu",
+  "name": "Love Nature (HD / 4K)",
+  "musortv": "LOVE_NATURE",
+  "porthu": null,
+  "tvmustra": "LOVE_NATURE"
+ },
+ {
+  "id": "m1.hu",
+  "name": "m1",
+  "musortv": "M1",
+  "porthu": "tvchannel-1",
+  "tvmustra": "M1HD"
+ },
+ {
+  "id": "m2petofitv.hu",
+  "name": "m2 / Petőfi TV",
+  "musortv": "M2",
+  "porthu": "tvchannel-2",
+  "tvmustra": "M2HD"
+ },
+ {
+  "id": "m3online.hu",
+  "name": "M3 (online)",
+  "musortv": "M3",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "m4sport.hu",
+  "name": "M4 Sport",
+  "musortv": "M4_SPORT",
+  "porthu": "tvchannel-290",
+  "tvmustra": "M4"
+ },
+ {
+  "id": "m4sport+.hu",
+  "name": "M4 Sport+",
+  "musortv": "M4_SPORT_PLUSZ",
+  "porthu": "tvchannel-320",
+  "tvmustra": "M4_SPORT_PLUSZ"
+ },
+ {
+  "id": "m5.hu",
+  "name": "M5",
+  "musortv": "M5",
+  "porthu": "tvchannel-301",
+  "tvmustra": "M5"
+ },
+ {
+  "id": "magyarmozitv.hu",
+  "name": "Magyar Mozi TV",
+  "musortv": "MAGYAR_MOZI_TV",
+  "porthu": "tvchannel-377",
+  "tvmustra": "MAGYARMOZITV"
+ },
+ {
+  "id": "match4.hu",
+  "name": "Match4",
+  "musortv": "MATCH4",
+  "porthu": "tvchannel-375",
+  "tvmustra": "MATCH4"
+ },
+ {
+  "id": "max4.hu",
+  "name": "Max4",
+  "musortv": "MAX4",
+  "porthu": "tvchannel-376",
+  "tvmustra": "MAX4"
+ },
+ {
+  "id": "mcmpop.hu",
+  "name": "MCM Pop",
+  "musortv": null,
+  "porthu": "tvchannel-207",
+  "tvmustra": null
+ },
+ {
+  "id": "mcmtop.hu",
+  "name": "MCM Top",
+  "musortv": null,
+  "porthu": "tvchannel-64",
+  "tvmustra": null
+ },
+ {
+  "id": "mezzo.hu",
+  "name": "Mezzo",
+  "musortv": "MEZZO",
+  "porthu": "tvchannel-80",
+  "tvmustra": "MEZZO"
+ },
+ {
+  "id": "mezzolivehd.hu",
+  "name": "Mezzo Live HD",
+  "musortv": "MEZZOHD",
+  "porthu": null,
+  "tvmustra": "MEZZOHD"
+ },
+ {
+  "id": "minimax.hu",
+  "name": "Minimax",
+  "musortv": "MINIMAX",
+  "porthu": "tvchannel-16",
+  "tvmustra": "MINIMAX"
+ },
+ {
+  "id": "miskolctv.hu",
+  "name": "Miskolc TV",
+  "musortv": null,
+  "porthu": "tvchannel-189",
+  "tvmustra": null
+ },
+ {
+  "id": "motorvision.hu",
+  "name": "Motorvision (HD)",
+  "musortv": "MOTORVISION",
+  "porthu": null,
+  "tvmustra": "MOTORVISIONHD"
+ },
+ {
+  "id": "moziklub.hu",
+  "name": "Mozi Klub",
+  "musortv": "MOZI_KLUB",
+  "porthu": "tvchannel-380",
+  "tvmustra": "MOZIKLUB"
+ },
+ {
+  "id": "mozi+.hu",
+  "name": "Mozi+",
+  "musortv": "MOZI_PLUSZ",
+  "porthu": "tvchannel-229",
+  "tvmustra": "MOZIPLUSZ"
+ },
+ {
+  "id": "moziverzum.hu",
+  "name": "Moziverzum",
+  "musortv": "MOZIVERZUM",
+  "porthu": "tvchannel-365",
+  "tvmustra": "MOZIVERZUM"
+ },
+ {
+  "id": "mtv.hu",
+  "name": "MTV",
+  "musortv": "MTVHU",
+  "porthu": "tvchannel-144",
+  "tvmustra": "MTVEURO"
+ },
+ {
+  "id": "musicmix.hu",
+  "name": "Musicmix",
+  "musortv": "MUSICMIX",
+  "porthu": "tvchannel-240",
+  "tvmustra": "MUSICMIX"
+ },
+ {
+  "id": "muzsikatv.hu",
+  "name": "Muzsika TV",
+  "musortv": "MUZSIKATV",
+  "porthu": "tvchannel-217",
+  "tvmustra": "MUZSIKA"
+ },
+ {
+  "id": "natgeohd.hu",
+  "name": "Nat Geo HD",
+  "musortv": null,
+  "porthu": "tvchannel-159",
+  "tvmustra": "NATGEOHD"
+ },
+ {
+  "id": "nationalgeographic.hu",
+  "name": "National Geographic",
+  "musortv": "NATGEO",
+  "porthu": "tvchannel-14",
+  "tvmustra": "NATIONALGEOGRAPHIC"
+ },
+ {
+  "id": "nationalgeographicwild.hu",
+  "name": "National Geographic Wild",
+  "musortv": "NATGEOWILD",
+  "porthu": "tvchannel-141",
+  "tvmustra": "NATIONALGEOWILD"
+ },
+ {
+  "id": "nationalgeographicwildhd.hu",
+  "name": "National Geographic Wild HD",
+  "musortv": null,
+  "porthu": "tvchannel-294",
+  "tvmustra": "NATIONALGEOWILDHD"
+ },
+ {
+  "id": "nauticalchannel.hu",
+  "name": "Nautical Channel (HD)",
+  "musortv": "NAUTICAL_CHANNEL",
+  "porthu": null,
+  "tvmustra": "NAUTICALCHANNEL"
+ },
+ {
+  "id": "neshamatv.hu",
+  "name": "Neshama TV",
+  "musortv": "NESHAMA_TV",
+  "porthu": "tvchannel-246",
+  "tvmustra": "NESHAMATV"
+ },
+ {
+  "id": "newtangdynasty.hu",
+  "name": "New Tang Dynasty (English)",
+  "musortv": null,
+  "porthu": "tvchannel-146",
+  "tvmustra": null
+ },
+ {
+  "id": "nickjr.hu",
+  "name": "Nick Jr.",
+  "musortv": "NICKJR",
+  "porthu": "tvchannel-236",
+  "tvmustra": "NICK_JR"
+ },
+ {
+  "id": "nickelodeon.hu",
+  "name": "Nickelodeon",
+  "musortv": "NICKELODEON",
+  "porthu": "tvchannel-41",
+  "tvmustra": "NICKELODEON"
+ },
+ {
+  "id": "nicktoons.hu",
+  "name": "Nicktoons",
+  "musortv": "NICKTOONS",
+  "porthu": "tvchannel-366",
+  "tvmustra": "NICKTOONS"
+ },
+ {
+  "id": "ozonetv.hu",
+  "name": "OzoneTv",
+  "musortv": "OZONE_TV",
+  "porthu": "tvchannel-213",
+  "tvmustra": "OZONETV"
+ },
+ {
+  "id": "pannontvvajdasag.hu",
+  "name": "Pannon TV (Vajdaság)",
+  "musortv": "PANNON_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "paxtv.hu",
+  "name": "PAX Tv",
+  "musortv": "PAX",
+  "porthu": "tvchannel-115",
+  "tvmustra": "PAXTV"
+ },
+ {
+  "id": "prime.hu",
+  "name": "Prime",
+  "musortv": "PRIME",
+  "porthu": "tvchannel-215",
+  "tvmustra": "PRIME"
+ },
+ {
+  "id": "rai1.hu",
+  "name": "RAI 1",
+  "musortv": null,
+  "porthu": "tvchannel-373",
+  "tvmustra": "RAIUNO"
+ },
+ {
+  "id": "rtl.hu",
+  "name": "RTL",
+  "musortv": "RTL",
+  "porthu": "tvchannel-5",
+  "tvmustra": "RTL"
+ },
+ {
+  "id": "rtlgold.hu",
+  "name": "RTL GOLD",
+  "musortv": "RTL_GOLD",
+  "porthu": "tvchannel-180",
+  "tvmustra": "RTLGOLD"
+ },
+ {
+  "id": "rtlharom.hu",
+  "name": "RTL HÁROM",
+  "musortv": "RTL3",
+  "porthu": "tvchannel-178",
+  "tvmustra": "RTL_HAROM"
+ },
+ {
+  "id": "rtlketto.hu",
+  "name": "RTL KETTŐ",
+  "musortv": "RTL2",
+  "porthu": "tvchannel-241",
+  "tvmustra": "RTL_KETTO"
+ },
+ {
+  "id": "rtlotthon.hu",
+  "name": "RTL Otthon",
+  "musortv": "RTL_OTTHON",
+  "porthu": "tvchannel-381",
+  "tvmustra": "RTLOTTHON"
+ },
+ {
+  "id": "skynews.hu",
+  "name": "Sky News (English)",
+  "musortv": "SKYNEWS",
+  "porthu": "tvchannel-158",
+  "tvmustra": null
+ },
+ {
+  "id": "skyshowtime1.hu",
+  "name": "SkyShowtime 1",
+  "musortv": null,
+  "porthu": "tvchannel-398",
+  "tvmustra": null
+ },
+ {
+  "id": "skyshowtime2.hu",
+  "name": "SkyShowtime 2",
+  "musortv": null,
+  "porthu": "tvchannel-399",
+  "tvmustra": null
+ },
+ {
+  "id": "slagertv.hu",
+  "name": "Sláger TV",
+  "musortv": "SLAGERTV",
+  "porthu": "tvchannel-216",
+  "tvmustra": "SLAGERTV"
+ },
+ {
+  "id": "smileofachild.hu",
+  "name": "Smile of a child (English)",
+  "musortv": null,
+  "porthu": "tvchannel-147",
+  "tvmustra": "SMILEOFACHILD"
+ },
+ {
+  "id": "sorozatklub.hu",
+  "name": "Sorozat Klub",
+  "musortv": "SOROZAT_KLUB",
+  "porthu": "tvchannel-382",
+  "tvmustra": "SOROZATKLUB"
+ },
+ {
+  "id": "sorozat+.hu",
+  "name": "Sorozat+",
+  "musortv": "SOROZAT",
+  "porthu": "tvchannel-179",
+  "tvmustra": "SOROZATPLUSSZ"
+ },
+ {
+  "id": "soundtrackchannel.hu",
+  "name": "Soundtrack Channel",
+  "musortv": null,
+  "porthu": "tvchannel-17",
+  "tvmustra": null
+ },
+ {
+  "id": "spektrum.hu",
+  "name": "Spektrum",
+  "musortv": "SPEKTRUM",
+  "porthu": "tvchannel-9",
+  "tvmustra": "SPEKTRUM"
+ },
+ {
+  "id": "spektrumhome.hu",
+  "name": "Spektrum Home",
+  "musortv": "SPEKTRUMHOME",
+  "porthu": "tvchannel-20",
+  "tvmustra": "SPEKTRUMHOME"
+ },
+ {
+  "id": "spektrumhome+mindigtv.hu",
+  "name": "Spektrum Home+ (MinDig TV)",
+  "musortv": "SPEKTRUMHOME_PLUSZ",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "sport1.hu",
+  "name": "Sport1",
+  "musortv": "SPORT1",
+  "porthu": "tvchannel-90",
+  "tvmustra": "SPORT1"
+ },
+ {
+  "id": "sport2.hu",
+  "name": "Sport2",
+  "musortv": "SPORT2",
+  "porthu": "tvchannel-44",
+  "tvmustra": "SPORT2"
+ },
+ {
+  "id": "spiler1tv.hu",
+  "name": "Spíler1 TV",
+  "musortv": "SPILER_TV",
+  "porthu": "tvchannel-305",
+  "tvmustra": "SPILER1TV"
+ },
+ {
+  "id": "spiler2tv.hu",
+  "name": "Spíler2 TV",
+  "musortv": "SPILER2_TV",
+  "porthu": "tvchannel-362",
+  "tvmustra": "SPILER2TV"
+ },
+ {
+  "id": "stingraycmusic.hu",
+  "name": "Stingray C Music",
+  "musortv": "CMUSIC",
+  "porthu": null,
+  "tvmustra": "CMUSIC"
+ },
+ {
+  "id": "stingrayclassicahd.hu",
+  "name": "Stingray Classica HD",
+  "musortv": "CLASSICA",
+  "porthu": null,
+  "tvmustra": "CLASSICA"
+ },
+ {
+  "id": "stingrayiconcertshd.hu",
+  "name": "Stingray iConcerts HD",
+  "musortv": "ICONCERTS",
+  "porthu": null,
+  "tvmustra": "ICONCERT"
+ },
+ {
+  "id": "story4.hu",
+  "name": "STORY4",
+  "musortv": "STORY4",
+  "porthu": "tvchannel-228",
+  "tvmustra": "STORY4"
+ },
+ {
+  "id": "superonehd.hu",
+  "name": "Superone HD",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "SUPERONEHD"
+ },
+ {
+  "id": "supertv2.hu",
+  "name": "SuperTV2",
+  "musortv": "SUPERTV2",
+  "porthu": "tvchannel-244",
+  "tvmustra": "SUPERTV2"
+ },
+ {
+  "id": "syfy.hu",
+  "name": "SYFY",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "SYFY"
+ },
+ {
+  "id": "szegedtelevizio.hu",
+  "name": "Szeged Televízió",
+  "musortv": "SZEGED_TV",
+  "porthu": "tvchannel-190",
+  "tvmustra": null
+ },
+ {
+  "id": "teennick.hu",
+  "name": "TeenNick",
+  "musortv": null,
+  "porthu": "tvchannel-374",
+  "tvmustra": null
+ },
+ {
+  "id": "telepaks.hu",
+  "name": "Telepaks",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "TELEPAKS"
+ },
+ {
+  "id": "tlc.hu",
+  "name": "TLC",
+  "musortv": "TLC",
+  "porthu": "tvchannel-233",
+  "tvmustra": "TLC"
+ },
+ {
+  "id": "tolnatajtv.hu",
+  "name": "Tolnatáj TV",
+  "musortv": null,
+  "porthu": null,
+  "tvmustra": "TOLNATAJTV"
+ },
+ {
+  "id": "totaldancetv.hu",
+  "name": "Total Dance TV (HD)",
+  "musortv": "TOTALDANCE_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "tracesportstarshd.hu",
+  "name": "Trace Sport Stars HD",
+  "musortv": "TRACESPORTS",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "traceurban.hu",
+  "name": "Trace Urban (HD)",
+  "musortv": "TRACEURBAN",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "travelchannel.hu",
+  "name": "Travel Channel",
+  "musortv": "TRAVEL",
+  "porthu": "tvchannel-84",
+  "tvmustra": "TRAVELCHANNELHD"
+ },
+ {
+  "id": "travelxp.hu",
+  "name": "Travel XP (HD)",
+  "musortv": "TRAVELXP",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "travelxp4k.hu",
+  "name": "Travel XP 4K",
+  "musortv": "TRAVELXP_4K",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "tveger.hu",
+  "name": "TV Eger",
+  "musortv": "TV_EGER",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "tvpaprika.hu",
+  "name": "TV Paprika",
+  "musortv": "PAPRIKA",
+  "porthu": "tvchannel-46",
+  "tvmustra": "TVPAPRIKA"
+ },
+ {
+  "id": "tv1000russiankino.hu",
+  "name": "TV1000 Russian Kino",
+  "musortv": "RUSSKOE_KINO",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "tv2.hu",
+  "name": "TV2",
+  "musortv": "TV2",
+  "porthu": "tvchannel-3",
+  "tvmustra": "TV2"
+ },
+ {
+  "id": "tv2comedy.hu",
+  "name": "TV2 Comedy",
+  "musortv": "TV2_COMEDY",
+  "porthu": "tvchannel-311",
+  "tvmustra": "TV2COMEDY"
+ },
+ {
+  "id": "tv2kids.hu",
+  "name": "TV2 Kids",
+  "musortv": "TV2_KIDS",
+  "porthu": "tvchannel-310",
+  "tvmustra": "TV2_KIDS"
+ },
+ {
+  "id": "tv2sef.hu",
+  "name": "TV2 Séf",
+  "musortv": "TV2_SEF",
+  "porthu": "tvchannel-309",
+  "tvmustra": "TV2SEF"
+ },
+ {
+  "id": "tv4.hu",
+  "name": "TV4",
+  "musortv": "TV4",
+  "porthu": "tvchannel-38",
+  "tvmustra": "TV4"
+ },
+ {
+  "id": "tv5monde.hu",
+  "name": "TV5MONDE",
+  "musortv": null,
+  "porthu": "tvchannel-23",
+  "tvmustra": "TV5MONDE"
+ },
+ {
+  "id": "veszpremtvhd.hu",
+  "name": "Veszprém TV HD",
+  "musortv": "VESZPREM_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "vh1.hu",
+  "name": "VH1",
+  "musortv": null,
+  "porthu": "tvchannel-99",
+  "tvmustra": null
+ },
+ {
+  "id": "viasatepicdrama.hu",
+  "name": "Viasat Epic Drama",
+  "musortv": "EPIC_DRAMA",
+  "porthu": "tvchannel-325",
+  "tvmustra": "EPICDRAMA"
+ },
+ {
+  "id": "viasatexplore.hu",
+  "name": "Viasat Explore",
+  "musortv": "VIASATEXP",
+  "porthu": "tvchannel-65",
+  "tvmustra": "VIASATEXPLORE"
+ },
+ {
+  "id": "viasathistory.hu",
+  "name": "Viasat History",
+  "musortv": "VIASATHIST",
+  "porthu": "tvchannel-66",
+  "tvmustra": "VIASATHISTORY"
+ },
+ {
+  "id": "viasatnature.hu",
+  "name": "Viasat Nature",
+  "musortv": "VIASATNAT",
+  "porthu": "tvchannel-223",
+  "tvmustra": "VIASATNATURE"
+ },
+ {
+  "id": "viasat2.hu",
+  "name": "VIASAT2",
+  "musortv": "VIASAT2",
+  "porthu": "tvchannel-132",
+  "tvmustra": "VIASAT2"
+ },
+ {
+  "id": "viasat3.hu",
+  "name": "VIASAT3",
+  "musortv": "VIASAT3",
+  "porthu": "tvchannel-21",
+  "tvmustra": "VIASAT3"
+ },
+ {
+  "id": "viasat6.hu",
+  "name": "VIASAT6",
+  "musortv": "VIASAT6",
+  "porthu": "tvchannel-164",
+  "tvmustra": "VIASAT6"
+ },
+ {
+  "id": "vasarhelyitelevizio.hu",
+  "name": "Vásárhelyi Televízió",
+  "musortv": "VASARHELYI_TV",
+  "porthu": null,
+  "tvmustra": null
+ },
+ {
+  "id": "zalaegerszegitv.hu",
+  "name": "Zalaegerszegi TV",
+  "musortv": "ZEG_TV",
+  "porthu": null,
+  "tvmustra": "ZEGTV"
+ },
+ {
+  "id": "zenebutik.hu",
+  "name": "Zenebutik",
+  "musortv": "ZENEBUTIK",
+  "porthu": "tvchannel-303",
+  "tvmustra": "ZENEBUTIK"
+ },
+ {
+  "id": "ujbudatv.hu",
+  "name": "Újbuda TV",
+  "musortv": "UJBUDA_TV",
+  "porthu": null,
+  "tvmustra": null
+ }
+]
