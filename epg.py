@@ -363,6 +363,7 @@ def enrich_descriptions(channels, state, now, note):
             fails += 1
             in_row += 1
     left = sum(1 for p in want if p[6] and p[6] not in cache)
+    state["details_left"] = left
     note(f"musor.tv leírások: {done} adatlap letöltve, {fails} hiba, még hátra: {left}")
 
 
@@ -627,11 +628,17 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
         errs = "; ".join(f"{SOURCE_NAMES[s]}: {v['error']}" for s, v in state["channels"].get(c["id"], {}).items() if v.get("error"))
         rows.append(f"{flag} {c['name'][:30]:30} {SOURCE_NAMES.get(src, '-- nincs adat --'):14} {coverage_h(progs, now):6}h  {errs[:120]}")
         status["channels"][c["id"]] = {"name": c["name"], "source": src, "valid": ok, "hours_ahead": coverage_h(progs, now)}
+    long_n = sum(1 for c in channels if chosen.get(c["id"])
+                 for p in state["channels"][c["id"]][chosen[c["id"]]]["progs"] if len(p[4]) > 80)
+    all_n = sum(len(state["channels"][c["id"]][chosen[c["id"]]]["progs"]) for c in channels if chosen.get(c["id"]))
+    pct_long = round(100 * long_n / all_n) if all_n else 0
     bad = sum(1 for r in rows if r.startswith("!!"))
     empty = sum(1 for r in rows if r.startswith("--"))
     head = [f"HUN EPG riport - {stamp} (Budapest)",
             f"Csatornák: {len(channels)} | műsorok: {count} | kevés adat: {bad} | egyik forrásban sincs: {empty}",
             "Forrás szerint: " + ", ".join(f"{SOURCE_NAMES[s]}={n}" for s, n in per_src.items()),
+            f"Leírás: a műsorok {pct_long}%-ánál van teljes leírás"
+            + (f" | musor.tv adatlapokból még pótolandó: {state.get('details_left', 0)}" if state.get("details_left") else " | kész"),
             "Jelölés: OK = musor.tv (elsődleges) | TAR = tartalék forrásból | !! = kevés adat (<12 óra előre) | -- = egyik forrás sem ad műsort",
             "-" * 100]
     lc = state.get("list_check")
