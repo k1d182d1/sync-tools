@@ -78,9 +78,13 @@ jobs:
       # Riasztás: ha baj van (pl. a musor.tv átalakult), a futás pirosra vált -> a GitHub e-mailt küld.
       # Naponta csak egyszer (07:07 körül magyar idő szerint), hogy ne legyen spam. Az EPG ettől még kint van!
       - name: Riasztas ha baj van
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || hashFiles('TESZT_RIASZTAS') != ''
         run: |
           cat public/*/health.txt
+          if [ -f TESZT_RIASZTAS ]; then
+            echo "::error::TESZT riasztás - ez csak próba, minden rendben van. (A TESZT_RIASZTAS fájl miatt.)"
+            exit 1
+          fi
           if [ "$(date -u +%H)" = "06" ] && [ "$(date -u +%M)" -lt 30 ] && grep -q ALERT public/*/health.txt; then
             echo "::error::$(grep ALERT public/*/health.txt | head -1)"
             exit 1
