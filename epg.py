@@ -37,10 +37,14 @@ FALLBACK_REFRESH_H = 4      # tartalék forrás adat ennyi óránként frissül 
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
 INVALID_REFRESH_H = 2       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
-MAX_PRIMARY_PER_RUN = 45    # musor.tv lekérések max. száma egy futásban (első futáskor nincs limit)
+MAX_PRIMARY_PER_RUN = 40    # musor.tv csatornaoldal-lekérések max. száma egy futásban
+MUSOR_BUDGET = 60           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
+HOST_DELAY = {"musor.tv": 1.5}  # a musor.tv-t lassabban kérdezzük
 PORT_BATCH = 15             # ennyi csatornát kér le egyszerre a port.hu-tól
 KEEP_PAST_H = 6             # ennyi órányi múltbeli műsort hagy meg
+MAX_DETAIL_PER_RUN = 60     # ennyi musor.tv adatlapot kér le legfeljebb egy futásban (a MUSOR_BUDGET-en belül)
+DETAIL_CACHE_DAYS = 7       # a letöltött leírásokat ennyi napig megjegyzi
 SOURCES = ("musortv", "porthu", "tvmustra")
 SOURCE_NAMES = {"musortv": "musor.tv", "porthu": "port.hu", "tvmustra": "tvmustra.hu"}
 
@@ -80,11 +84,27 @@ def xmltv_time(ts):
 
 # ----------------------------------------------------------------- HTTP
 _last_hit = {}
+_blocked = set()      # ebben a futásban lassítást kért oldalak (429) -> nem kérdezzük tovább
+_count = {}           # lekérések száma oldalanként ebben a futásban
+
+
+class RateLimited(RuntimeError):
+    """Az oldal lassítást kért, vagy elértük a futásonkénti keretet."""
+
+
+def _host(url):
+    h = url.split("/")[2]
+    return h[4:] if h.startswith("www.") else h
 
 
 def http_get(url, tries=2):
-    host = url.split("/")[2]
-    wait = REQUEST_DELAY - (time.time() - _last_hit.get(host, 0))
+    host = _host(url)
+    if host in _blocked:
+        raise RateLimited(f"{host}: lassítást kért, ebben a futásban nem kérdezzük")
+    if host == "musor.tv" and _count.get(host, 0) >= MUSOR_BUDGET:
+        raise RateLimited("musor.tv: futásonkénti keret elérve")
+    _count[host] = _count.get(host, 0) + 1
+    wait = HOST_DELAY.get(host, REQUEST_DELAY) - (time.time() - _last_hit.get(host, 0))
     if wait > 0:
         time.sleep(wait)
     err = None
@@ -99,6 +119,10 @@ def http_get(url, tries=2):
             return data
         except urllib.error.HTTPError as e:
             err = e
+            if e.code == 429:
+                _blocked.add(host)
+                _last_hit[host] = time.time()
+                raise RateLimited(f"{host}: 429 túl sok kérés - lassítunk") from e
             if e.code in (403, 404, 410):
                 break
         except Exception as e:  # noqa: BLE001 - halozati hiba, ujraprobaljuk
@@ -119,9 +143,23 @@ def clean(s, limit=None):
     return s[:limit].rstrip() if limit and len(s) > limit else s
 
 
+def one_desc(long_t, short_t):
+    """Egysoros leírás: a hosszú leírás elöl, a rövid info (műfaj, év) a végén zárójelben.
+    Sok lejátszó csak az első sort mutatja, ezért nincs sortörés."""
+    long_t = re.sub(r"\s*\n\s*", " ", long_t or "").strip()
+    short_t = re.sub(r"\s*\n\s*", " ", short_t or "").strip()
+    if long_t and short_t and short_t not in long_t:
+        return f"{long_t} ({short_t})"
+    return long_t or short_t
+
+
 def finish(progs, default_len=3600):
     """Sorba rendez, duplikátumot szűr, és a hiányzó végidőt a következő kezdésből számolja."""
-    progs = sorted({p[0]: p for p in progs}.values(), key=lambda p: p[0])
+    best = {}
+    for p in progs:  # azonos kezdés -> a hosszabb leírásút tartjuk meg
+        if p[0] not in best or len(p[4]) > len(best[p[0]][4]):
+            best[p[0]] = p
+    progs = sorted(best.values(), key=lambda p: p[0])
     for i, p in enumerate(progs):
         if not p[1]:
             nxt = progs[i + 1][0] if i + 1 < len(progs) else None
@@ -134,9 +172,18 @@ def finish(progs, default_len=3600):
 # ----------------------------------------------------------------- 1. musor.tv
 def fetch_musortv(cid, now):
     s = http_get(f"https://musor.tv/heti/tvmusor/{cid}").decode("utf-8", errors="replace")
+    # Az oldalon ajánló dobozok is vannak más csatornák műsoraival (pl. "Élő most az M1-en").
+    # Ezek előtt közvetlenül egy csatorna-fejléc áll -> ha az nem a mi csatornánk, kihagyjuk.
+    headers = [(m.start(), (re.search(r'href="([^"]+)"', m.group(0)) or re.search("", "")).group(1) if 'href="' in m.group(0) else "")
+               for m in re.finditer(r'<a\b[^>]*class="channelheaderlink"[^>]*>', s)]
+    own = f"/{cid}".lower()
     progs = []
-    for b in s.split('itemtype="https://schema.org/BroadcastEvent"')[1:]:
-        b = b[:6000]
+    for m in re.finditer(r'itemtype="https://schema.org/BroadcastEvent"', s):
+        pos = m.start()
+        near = [h for h in headers if pos - 1500 < h[0] < pos]
+        if near and not near[-1][1].lower().rstrip("/").endswith(own):
+            continue  # más csatorna ajánlója
+        b = s[pos:pos + 6000]
         st = re.search(r'itemprop="startDate" content="([^"]+)"', b)
         nm = re.search(r'itemprop="name"[^>]*>\s*(?:<a[^>]*>)?([^<]+)', b)
         if not st or not nm:
@@ -146,9 +193,27 @@ def fetch_musortv(cid, now):
         long_ = re.search(r'progentrylong"[^>]*>(.*?)</div>', b, re.S)
         short_t = clean(short.group(1) if short else "", 200)
         long_t = clean(long_.group(1) if long_ else "", 1500)
-        desc = "\n".join(x for x in (short_t, long_t) if x)
-        progs.append([start, None, clean(nm.group(1), 300), "", desc, ""])
+        link = re.search(r'itemprop="name"[^>]*>\s*<a[^>]*href="(/tvmusor/[^"]+)"', b)
+        # 7. mező: adatlap URL, ha a hosszú leírás hiányzik (később onnan pótoljuk)
+        progs.append([start, None, clean(nm.group(1), 300), "", one_desc(long_t, short_t), "",
+                      link.group(1) if link and not long_t else ""])
     return finish(progs)
+
+
+def fetch_musortv_detail(url):
+    """Egy műsor adatlapjáról a teljes leírás + műfaj."""
+    s = http_get("https://musor.tv" + url).decode("utf-8", errors="replace")
+    m = re.search(r'<div class="event_description">(.*?)<div class="topseparator">', s, re.S)
+    if not m:
+        return "", ""
+    block = re.sub(r'<div style="float[^>]*>.*?</div>', "", m.group(1), count=1, flags=re.S)
+    ctype = re.search(r'<div class="event_content_type">(.*?)</div>', block, re.S)
+    block = re.sub(r'<div class="event_content_type">.*?</div>', "", block, flags=re.S)
+    text = clean(block, 2000)
+    text = re.sub(r"^\([^)]*\)\s*", "", text)          # eredeti cím zárójelben az elején
+    cat = clean(ctype.group(1)) if ctype else ""
+    cat = re.sub(r"^(Információk|Film|Sorozat)\s*:\s*", "", cat)
+    return text.strip(), cat
 
 
 # ----------------------------------------------------------------- 2. port.hu
@@ -166,7 +231,7 @@ def fetch_porthu_batch(ids, now):
                     stop = int(datetime.fromisoformat(p["end_datetime"]).timestamp()) if p.get("end_datetime") else None
                 except (KeyError, ValueError, TypeError):
                     continue
-                desc = "\n".join(x for x in (clean(p.get("short_description"), 300), clean(p.get("description"), 1500)) if x)
+                desc = one_desc(clean(p.get("description"), 1500), clean(p.get("short_description"), 300))
                 cat = ((p.get("restriction") or {}).get("category") or "").replace("-", " ")
                 out.setdefault(ch["id"], []).append([start, stop if stop and stop > start else None,
                                                      clean(p.get("title"), 300), clean(p.get("episode_title"), 300), desc, cat])
@@ -177,7 +242,7 @@ def fetch_porthu_batch(ids, now):
 def fetch_tvmustra(cid, now):
     progs = []
     day0 = bp_today(now)
-    for n in range(DAYS):
+    for n in range(-1, DAYS):  # tegnapi oldal is: azon vannak a ma éjféli műsorok
         day = day0 + timedelta(days=n)
         s = http_get(f"https://www.tvmustra.hu/tvmusor/{cid}/{day}").decode("utf-8", errors="replace")
         rows = re.findall(r'<div class="v-time">\s*(\d{1,2}):(\d{2})\s*</div>\s*<div class="v-title">([^<]+)</div>', s)
@@ -195,7 +260,8 @@ def fetch_tvmustra(cid, now):
 def is_valid(progs, now):
     if not progs:
         return False
-    return progs[0][0] <= now + 2 * 3600 and max(p[1] for p in progs) >= now + MIN_AHEAD_H * 3600
+    # éjjel nem sugárzó csatornáknál a következő műsor reggel kezdődhet -> 8 óra türelem
+    return progs[0][0] <= now + 8 * 3600 and max(p[1] for p in progs) >= now + MIN_AHEAD_H * 3600
 
 
 def coverage_h(progs, now):
@@ -203,6 +269,9 @@ def coverage_h(progs, now):
 
 
 # ----------------------------------------------------------------- állapot
+STATE_VERSION = 2   # emelni kell, ha a feldolgozás változik -> minden forrás újra letöltődik
+
+
 def load_state(state_file, state_url):
     raw = None
     if state_url:
@@ -216,10 +285,16 @@ def load_state(state_file, state_url):
         print(f"Állapot betöltve: {state_file}")
     if raw:
         try:
-            return json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+            st = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+            if st.get("version") != STATE_VERSION:
+                print("Új feldolgozási verzió -> minden műsoradat újratöltése (a csatornalista-változások megmaradnak)")
+                st["channels"] = {k: {} for k in st.get("channels", {})}
+                st["version"] = STATE_VERSION
+                st["full_refresh"] = True
+            return st
         except Exception as e:  # noqa: BLE001
             print(f"Sérült állapotfájl, újrakezdés: {e}")
-    return {"version": 1, "channels": {}}
+    return {"version": STATE_VERSION, "channels": {}}
 
 
 def slot(state, ch_id, src):
@@ -246,6 +321,51 @@ def needs_fetch(sl, now, refresh_h):
     return now - sl["fetched"] > limit * 3600
 
 
+def enrich_descriptions(channels, state, now, note):
+    cache = state.setdefault("details", {})
+    for k in [k for k, v in cache.items() if now - v[2] > DETAIL_CACHE_DAYS * 86400]:
+        del cache[k]
+
+    def apply(p, hit):
+        text, cat, _ = hit
+        if text:
+            p[4] = one_desc(text, p[4])
+        if cat and not p[5]:
+            p[5] = cat
+        p[6] = ""
+
+    want = []
+    for c in channels:
+        for p in state["channels"].get(c["id"], {}).get("musortv", {}).get("progs", []):
+            if len(p) > 6 and p[6]:
+                if p[6] in cache:
+                    apply(p, cache[p[6]])
+                elif now - 3 * 3600 < p[0] < now + DAYS * 86400:
+                    want.append(p)
+    want.sort(key=lambda p: p[0])
+    done = fails = in_row = 0
+    for p in want:
+        if done >= MAX_DETAIL_PER_RUN or in_row >= MAX_FAILS_IN_ROW:
+            break
+        if p[6] in cache:  # ugyanaz az adatlap többször is szerepelhet
+            apply(p, cache[p[6]])
+            continue
+        try:
+            text, cat = fetch_musortv_detail(p[6])
+            cache[p[6]] = [text, cat, now]
+            apply(p, cache[p[6]])
+            done += 1
+            in_row = 0
+        except RateLimited as e:
+            note(f"musor.tv leírások: {e}")
+            break
+        except Exception:  # noqa: BLE001
+            fails += 1
+            in_row += 1
+    left = sum(1 for p in want if p[6] and p[6] not in cache)
+    note(f"musor.tv leírások: {done} adatlap letöltve, {fails} hiba, még hátra: {left}")
+
+
 def fetch_each(todo, src, fn, state, now, note):
     """Csatornánkénti lekérés; ha a forrás sorozatban hibázik, a futás hátralevő részében kihagyja."""
     ok = fail = in_row = 0
@@ -261,6 +381,9 @@ def fetch_each(todo, src, fn, state, now, note):
             store(sl, progs, now)
             ok += 1
             in_row = 0
+        except RateLimited as e:
+            note(f"{SOURCE_NAMES[src]}: {e} -> a többit a következő futásban")
+            break
         except Exception as e:  # noqa: BLE001
             store(sl, None, now, str(e))
             fail += 1
@@ -469,7 +592,8 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
         src = chosen.get(c["id"])
         if not src:
             continue
-        for start, stop, title, sub, desc, cat in state["channels"][c["id"]][src]["progs"]:
+        for prog in state["channels"][c["id"]][src]["progs"]:
+            start, stop, title, sub, desc, cat = prog[:6]
             for xid, _ in xml_ids(c):
                 if stop < now - KEEP_PAST_H * 3600 or start > horizon:
                     break
@@ -537,7 +661,7 @@ def run(args):
     base = json.loads((ROOT / "data" / "channels.json").read_text(encoding="utf-8"))
     out_dir = Path(args.out)
     state = load_state(None if args.state_url else out_dir / "state.json.gz", args.state_url)
-    first_run = not state["channels"]
+    state.pop("full_refresh", None)
     log = []
 
     def note(msg):
@@ -561,10 +685,13 @@ def run(args):
         if needs_fetch(sl, now, PRIMARY_REFRESH_H):
             todo.append(c)
     todo.sort(key=lambda c: slot(state, c["id"], "musortv")["fetched"])
-    limit = None if first_run or args.full else MAX_PRIMARY_PER_RUN
+    limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
+
+    # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
+    enrich_descriptions(channels, state, now, note)
 
     # 2) kik kellenek tartalékból?
     def primary_ok(c):
@@ -588,6 +715,9 @@ def run(args):
                 ok += bool(progs)
                 fail += not progs
             fails_in_row = 0
+        except RateLimited as e:
+            note(f"port.hu: {e}")
+            break
         except Exception as e:  # noqa: BLE001
             for c in batch:
                 store(slot(state, c["id"], "porthu"), None, now, str(e))

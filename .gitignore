@@ -12,3 +12,5 @@ router_check.bat
 router_check.sh
 router_report.txt
 *.bat
+epg/
+utmutato/
