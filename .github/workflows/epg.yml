@@ -74,3 +74,14 @@ jobs:
               gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" >/dev/null && echo "torolve: $id" || true
             done
           fi
+
+      # Riasztás: ha baj van (pl. a musor.tv átalakult), a futás pirosra vált -> a GitHub e-mailt küld.
+      # Naponta csak egyszer (07:07 körül magyar idő szerint), hogy ne legyen spam. Az EPG ettől még kint van!
+      - name: Riasztas ha baj van
+        if: github.event_name == 'schedule'
+        run: |
+          cat public/*/health.txt
+          if [ "$(date -u +%H)" = "06" ] && [ "$(date -u +%M)" -lt 30 ] && grep -q ALERT public/*/health.txt; then
+            echo "::error::$(grep ALERT public/*/health.txt | head -1)"
+            exit 1
+          fi

@@ -14,3 +14,8 @@ router_report.txt
 *.bat
 epg/
 utmutato/
+# kepek, kepernyokepek - soha ne keruljenek fel
+*.jpg
+*.jpeg
+*.png
+*.webp

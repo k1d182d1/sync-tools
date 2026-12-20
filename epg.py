@@ -658,6 +658,21 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
             lc_lines.append(f"  (összesen {n} automatikus módosítás van érvényben az alap listához képest)")
     (out_dir / "report.txt").write_text("\n".join(head + rows + lc_lines + ["-" * 100, "Futási napló:"] + log) + "\n", encoding="utf-8")
     (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # egészség-ellenőrzés -> health.txt (a GitHub ebből küld e-mailt, ha baj van)
+    mt = [c for c in channels if c.get("musortv")]
+    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 12 * 3600)
+    fresh_pct = round(100 * fresh / len(mt)) if mt else 100
+    with_data = sum(1 for c in channels if chosen.get(c["id"]))
+    alerts = []
+    if fresh_pct < 50:
+        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 12 órában "
+                      "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
+    if with_data < 0.8 * len(channels):
+        alerts.append(f"ALERT: csak {with_data}/{len(channels)} csatornán van műsor")
+    status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
+    (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "health.txt").write_text(("\n".join(alerts) if alerts else "OK") + "\n", encoding="utf-8")
     return count, bad, per_src
 
 
