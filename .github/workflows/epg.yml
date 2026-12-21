@@ -49,6 +49,18 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
 
+      # A közzétételhez használt csomagot nyilvános repóból bárki letölthetné -> közzététel után azonnal töröljük.
+      - name: Csomagok torlese
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/actions/artifacts?name=github-pages&per_page=100" \
+            --jq '.artifacts[].id' |
+          while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" >/dev/null && echo "torolve: $id" || echo "nem sikerult: $id"
+          done
+
       # A GitHub 60 nap inaktivitás után leállítja az időzítést nyilvános repóban.
       # Naponta egyszer újra "engedélyezzük" a workflow-t, így ez nem fordul elő.
       - name: Eletben tartas
