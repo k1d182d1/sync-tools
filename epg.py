@@ -31,13 +31,14 @@ from xml.sax.saxutils import escape, quoteattr
 # ----------------------------------------------------------------- beállítások
 DAYS = 4                    # hány napot lásson előre az EPG
 MIN_AHEAD_H = 12            # érvényes, ha legalább ennyi órányi műsor van még előre
-PRIMARY_REFRESH_H = 12       # musor.tv adat ennyi óránként frissül csatornánként
+PRIMARY_REFRESH_H = 24       # musor.tv adat ennyi óránként frissül csatornánként
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
-INVALID_REFRESH_H = 6       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
+INVALID_REFRESH_H = 24       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
-MAX_PRIMARY_PER_RUN = 18    # musor.tv csatornaoldal-lekérések max. száma egy futásban
-MUSOR_BUDGET = 25           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
-MIN_GAP_MIN = 50            # két futás között legalább ennyi percig nem kérdezzük a musor.tv-t
+MAX_PRIMARY_PER_RUN = 26    # musor.tv csatornaoldal-lekérések max. száma egy futásban
+MUSOR_BUDGET = 30           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
+MAX_NO_ANSWER = 2           # ennyi válasz nélküli kérés után a musor.tv-t ebben a futásban békén hagyjuk
+MIN_GAP_MIN = 170            # két futás között legalább ennyi percig nem kérdezzük a musor.tv-t
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
 HOST_DELAY = {"musor.tv": 2.5}  # a musor.tv-t lassabban kérdezzük
 KEEP_PAST_H = 6             # ennyi órányi múltbeli műsort hagy meg
@@ -73,6 +74,7 @@ def xmltv_time(ts):
 # ----------------------------------------------------------------- HTTP
 _last_hit = {}
 _blocked = set()      # ebben a futásban lassítást kért oldalak (429) -> nem kérdezzük tovább
+_no_answer = {}       # egymás utáni válasz nélküli kérések oldalanként
 _count = {}           # lekérések száma oldalanként ebben a futásban
 
 
@@ -88,7 +90,7 @@ def _host(url):
 def http_get(url, tries=2):
     host = _host(url)
     if host in _blocked:
-        raise RateLimited(f"{host}: lassítást kért, ebben a futásban nem kérdezzük")
+        raise RateLimited(f"{host}: nem válaszol vagy lassítást kért, ebben a futásban már nem kérdezzük")
     if host == "musor.tv" and _count.get(host, 0) >= MUSOR_BUDGET:
         raise RateLimited("musor.tv: futásonkénti keret elérve")
     _count[host] = _count.get(host, 0) + 1
@@ -96,6 +98,8 @@ def http_get(url, tries=2):
     if wait > 0:
         time.sleep(wait)
     err = None
+    if host == "musor.tv":
+        tries = 1
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "hu-HU,hu;q=0.9", "Accept-Encoding": "gzip"})
@@ -104,6 +108,7 @@ def http_get(url, tries=2):
                 if r.headers.get("Content-Encoding") == "gzip":
                     data = gzip.decompress(data)
             _last_hit[host] = time.time()
+            _no_answer[host] = 0
             return data
         except urllib.error.HTTPError as e:
             err = e
@@ -115,8 +120,11 @@ def http_get(url, tries=2):
                 break
         except Exception as e:  # noqa: BLE001 - halozati hiba, ujraprobaljuk
             err = e
+        _no_answer[host] = _no_answer.get(host, 0) + 1
         time.sleep(2 * (i + 1))
     _last_hit[host] = time.time()
+    if host == "musor.tv" and _no_answer.get(host, 0) >= MAX_NO_ANSWER:
+        _blocked.add(host)
     raise RuntimeError(f"{url}: {err}")
 
 
@@ -629,12 +637,12 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
 
     # egészség-ellenőrzés -> health.txt (a GitHub ebből küld e-mailt, ha baj van)
     mt = [c for c in channels if c.get("musortv")]
-    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 24 * 3600)
+    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 48 * 3600)
     fresh_pct = round(100 * fresh / len(mt)) if mt else 100
     with_data = sum(1 for c in channels if chosen.get(c["id"]))
     alerts = []
     if fresh_pct < 50:
-        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 24 órában "
+        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 48 órában "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
     if with_data < 0.8 * len(channels):
         alerts.append(f"ALERT: csak {with_data}/{len(channels)} csatornán van műsor")
@@ -682,7 +690,8 @@ def run(args):
         sl = slot(state, c["id"], "musortv")
         if needs_fetch(sl, now, PRIMARY_REFRESH_H):
             todo.append(c)
-    todo.sort(key=lambda c: slot(state, c["id"], "musortv")["fetched"])
+    # legrégebbi elöl; a legutóbb hibás csatornák a végén, hogy ne tartsák fel a többit
+    todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), slot(state, c["id"], "musortv")["fetched"]))
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
