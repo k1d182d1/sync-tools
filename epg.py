@@ -119,11 +119,11 @@ def http_get(url, tries=2):
             return data
         except urllib.error.HTTPError as e:
             err = e
-            if e.code == 429:
+            if e.code in (403, 429):  # elutasít / lassítást kér -> ebben a futásban békén hagyjuk
                 _blocked.add(host)
                 _last_hit[host] = time.time()
-                raise RateLimited(f"{host}: 429 túl sok kérés - lassítunk") from e
-            if e.code in (403, 404, 410):
+                raise RateLimited(f"{host}: HTTP {e.code}, az oldal most nem enged be") from e
+            if e.code in (404, 410):
                 break
         except Exception as e:  # noqa: BLE001 - halozati hiba, ujraprobaljuk
             err = e
@@ -321,6 +321,14 @@ def needs_fetch(sl, now, refresh_h):
     return now - sl["fetched"] > limit * 3600
 
 
+FILM_RE = re.compile(r"film|sorozat", re.I)
+
+
+def title_key(url):
+    """/tvmusor/Zoom_In_I_99_/60066998 -> Zoom_In (sorozatrész-szám nélkül)"""
+    return re.sub(r"(_[IVXLC]+)?(_\d+)?_*$", "", url.split("/")[2])
+
+
 def enrich_descriptions(channels, state, now, note):
     cache = state.setdefault("details", {})
     for k in [k for k, v in cache.items() if now - v[2] > DETAIL_CACHE_DAYS * 86400]:
@@ -342,7 +350,20 @@ def enrich_descriptions(channels, state, now, note):
                     apply(p, cache[p[6]])
                 elif now - 3 * 3600 < p[0] < now + DAYS * 86400:
                     want.append(p)
-    want.sort(key=lambda p: p[0])
+    # ha egy cím adatlapja már kétszer üres volt (pl. Teleshop, Képújság), nem kérdezzük tovább
+    empty, filled = {}, set()
+    for url, v in cache.items():
+        if v[0]:
+            filled.add(title_key(url))
+        else:
+            empty[title_key(url)] = empty.get(title_key(url), 0) + 1
+
+    def hopeless(p):
+        k = title_key(p[6])
+        return k not in filled and empty.get(k, 0) >= 2
+
+    want = [p for p in want if not hopeless(p)]
+    want.sort(key=lambda p: (not FILM_RE.search(p[4]), p[0]))  # filmek, sorozatok előre
     done = fails = in_row = 0
     for p in want:
         if done >= MAX_DETAIL_PER_RUN or in_row >= MAX_FAILS_IN_ROW:
@@ -350,9 +371,15 @@ def enrich_descriptions(channels, state, now, note):
         if p[6] in cache:  # ugyanaz az adatlap többször is szerepelhet
             apply(p, cache[p[6]])
             continue
+        if hopeless(p):
+            continue
         try:
             text, cat = fetch_musortv_detail(p[6])
             cache[p[6]] = [text, cat, now]
+            if text:
+                filled.add(title_key(p[6]))
+            else:
+                empty[title_key(p[6])] = empty.get(title_key(p[6]), 0) + 1
             apply(p, cache[p[6]])
             done += 1
             in_row = 0
@@ -362,7 +389,7 @@ def enrich_descriptions(channels, state, now, note):
         except Exception:  # noqa: BLE001
             fails += 1
             in_row += 1
-    left = sum(1 for p in want if p[6] and p[6] not in cache)
+    left = sum(1 for p in want if p[6] and p[6] not in cache and not hopeless(p))
     state["details_left"] = left
     note(f"musor.tv leírások: {done} adatlap letöltve, {fails} hiba, még hátra: {left}")
 
@@ -632,13 +659,16 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
                  for p in state["channels"][c["id"]][chosen[c["id"]]]["progs"] if len(p[4]) > 80)
     all_n = sum(len(state["channels"][c["id"]][chosen[c["id"]]]["progs"]) for c in channels if chosen.get(c["id"]))
     pct_long = round(100 * long_n / all_n) if all_n else 0
+    films = [p for c in channels if chosen.get(c["id"]) == "musortv"
+             for p in state["channels"][c["id"]]["musortv"]["progs"] if p[1] > now and FILM_RE.search(p[4])]
+    pct_film = round(100 * sum(1 for p in films if len(p[4]) > 80) / len(films)) if films else 0
     bad = sum(1 for r in rows if r.startswith("!!"))
     empty = sum(1 for r in rows if r.startswith("--"))
     head = [f"HUN EPG riport - {stamp} (Budapest)",
             f"Csatornák: {len(channels)} | műsorok: {count} | kevés adat: {bad} | egyik forrásban sincs: {empty}",
             "Forrás szerint: " + ", ".join(f"{SOURCE_NAMES[s]}={n}" for s, n in per_src.items()),
-            f"Leírás: a műsorok {pct_long}%-ánál van teljes leírás"
-            + (f" | musor.tv adatlapokból még pótolandó: {state.get('details_left', 0)}" if state.get("details_left") else " | kész"),
+            f"Leírás: filmek és sorozatok (musor.tv) {pct_film}%, összes műsor {pct_long}%"
+            + (f" | musor.tv adatlapokból még megnézendő: {state.get('details_left', 0)}" if state.get("details_left") else " | kész"),
             "Jelölés: OK = musor.tv (elsődleges) | TAR = tartalék forrásból | !! = kevés adat (<12 óra előre) | -- = egyik forrás sem ad műsort",
             "-" * 100]
     lc = state.get("list_check")
