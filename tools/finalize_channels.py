@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ("musortv", "porthu", "tvmustra")
 ABBR = {"M": "musortv", "P": "porthu", "T": "tvmustra"}
+SUFFIX = ".hunepg"  # egyedi végződés: a sima ".hu" ütközött az IPTVEditor saját EPG-jének azonosítóival
 
 # Ugyanaz a csatorna, csak a forrasok mashogy nevezik -> egy sorba
 MERGES = [
@@ -97,10 +98,10 @@ def main():
             continue
         name = html.unescape(r["names"].get("porthu") or r["names"].get("musortv") or r["names"].get("tvmustra"))
         cid = slug(name)
-        while cid + ".hu" in used:
+        while cid + SUFFIX in used:
             cid += "2"
-        used.add(cid + ".hu")
-        out.append({"id": cid + ".hu", "name": name, **{s: r[s] for s in SRC}})
+        used.add(cid + SUFFIX)
+        out.append({"id": cid + SUFFIX, "name": name, **{s: r[s] for s in SRC}})
 
     out.sort(key=lambda c: c["name"].lower())
     path = ROOT / "data" / "channels.json"

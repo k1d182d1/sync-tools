@@ -291,6 +291,8 @@ def load_state(state_file, state_url):
                 st["channels"] = {k: {} for k in st.get("channels", {})}
                 st["version"] = STATE_VERSION
                 st["full_refresh"] = True
+            # 2026-12-21: .hu -> .hunepg azonosítók (a letöltött adat megmarad, nem kell újra lekérni)
+            st["channels"] = {(k[:-3] + ".hunepg" if k.endswith(".hu") else k): v for k, v in st["channels"].items()}
             return st
         except Exception as e:  # noqa: BLE001
             print(f"Sérült állapotfájl, újrakezdés: {e}")
@@ -456,7 +458,7 @@ def auto_update_channels(base, state, now, note, force=False):
         return
     try:
         from tools import build_channel_map as bm
-        from tools.finalize_channels import EXCLUDE, slug
+        from tools.finalize_channels import EXCLUDE, SUFFIX, slug
     except Exception as e:  # noqa: BLE001
         note(f"csatornalista-ellenőrzés nem indítható: {e}")
         return
@@ -540,11 +542,11 @@ def auto_update_channels(base, state, now, note, force=False):
         auto["rename"][c["base"]] = new_name
         c["name"] = new_name
         # az azonosító is kövesse az új nevet
-        new_id = slug(new_name) + ".hu"
+        new_id = slug(new_name) + SUFFIX
         if new_id != c["id"]:
             taken = {x["id"].lower() for x in channels} | {a["id"].lower() for x in channels for a in x.get("aliases", [])}
             while new_id.lower() in taken:
-                new_id = new_id[:-3] + "2.hu"
+                new_id = new_id[:-len(SUFFIX)] + "2" + SUFFIX
             r = auto["reid"].setdefault(c["base"], {"id": c["id"], "old": []})
             r["old"] = [a for a in r["old"] if a["id"] != new_id]
             r["old"].append({"id": c["id"], "name": old_name, "until": now + ALIAS_DAYS * 86400})
@@ -587,11 +589,11 @@ def auto_update_channels(base, state, now, note, force=False):
         ids = {c["id"] for c in channels}
         for row in new_rows.values():
             cid = slug(row["name"])
-            while cid + ".hu" in ids:
+            while cid + SUFFIX in ids:
                 cid += "2"
-            ids.add(cid + ".hu")
-            auto["added"].append({"id": cid + ".hu", **row})
-            res["added"].append(f"{row['name']} ({cid}.hu)")
+            ids.add(cid + SUFFIX)
+            auto["added"].append({"id": cid + SUFFIX, **row})
+            res["added"].append(f"{row['name']} ({cid}{SUFFIX})")
 
     if live:
         state["list_check"] = res
