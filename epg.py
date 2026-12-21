@@ -31,12 +31,12 @@ from xml.sax.saxutils import escape, quoteattr
 # ----------------------------------------------------------------- beállítások
 DAYS = 4                    # hány napot lásson előre az EPG
 MIN_AHEAD_H = 12            # érvényes, ha legalább ennyi órányi műsor van még előre
-PRIMARY_REFRESH_H = 6       # musor.tv adat ennyi óránként frissül csatornánként
+PRIMARY_REFRESH_H = 12       # musor.tv adat ennyi óránként frissül csatornánként
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
-INVALID_REFRESH_H = 2       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
+INVALID_REFRESH_H = 6       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
-MAX_PRIMARY_PER_RUN = 30    # musor.tv csatornaoldal-lekérések max. száma egy futásban
-MUSOR_BUDGET = 50           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
+MAX_PRIMARY_PER_RUN = 18    # musor.tv csatornaoldal-lekérések max. száma egy futásban
+MUSOR_BUDGET = 25           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
 HOST_DELAY = {"musor.tv": 2.5}  # a musor.tv-t lassabban kérdezzük
 KEEP_PAST_H = 6             # ennyi órányi múltbeli műsort hagy meg
@@ -628,12 +628,12 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
 
     # egészség-ellenőrzés -> health.txt (a GitHub ebből küld e-mailt, ha baj van)
     mt = [c for c in channels if c.get("musortv")]
-    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 12 * 3600)
+    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 24 * 3600)
     fresh_pct = round(100 * fresh / len(mt)) if mt else 100
     with_data = sum(1 for c in channels if chosen.get(c["id"]))
     alerts = []
     if fresh_pct < 50:
-        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 12 órában "
+        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 24 órában "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
     if with_data < 0.8 * len(channels):
         alerts.append(f"ALERT: csak {with_data}/{len(channels)} csatornán van műsor")

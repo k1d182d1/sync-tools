@@ -56,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
+          if [ "$(date -u +%H)" = "03" ]; then
             gh api -X PUT "repos/${{ github.repository }}/actions/workflows/epg.yml/enable" && echo "eletben tartas OK" || true
           fi
 
@@ -66,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(date -u +%H)" = "03" ] && [ "$(date -u +%M)" -lt 30 ]; then
+          if [ "$(date -u +%H)" = "03" ]; then
             CUTOFF=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
             gh api --paginate "repos/${{ github.repository }}/actions/runs?per_page=100" \
               --jq ".workflow_runs[] | select(.created_at < \"$CUTOFF\") | .id" |
@@ -85,7 +85,7 @@ jobs:
             echo "::error::TESZT riasztás - ez csak próba, minden rendben van. (A TESZT_RIASZTAS fájl miatt.)"
             exit 1
           fi
-          if [ "$(date -u +%H)" = "06" ] && [ "$(date -u +%M)" -lt 30 ] && grep -q ALERT public/*/health.txt; then
+          if [ "$(date -u +%H)" = "06" ] && grep -q ALERT public/*/health.txt; then
             echo "::error::$(grep ALERT public/*/health.txt | head -1)"
             exit 1
           fi
