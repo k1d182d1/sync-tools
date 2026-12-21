@@ -74,6 +74,7 @@ def xmltv_time(ts):
 # ----------------------------------------------------------------- HTTP
 _last_hit = {}
 _blocked = set()      # ebben a futásban lassítást kért oldalak (429) -> nem kérdezzük tovább
+_resting = set()      # szándékos pihenő (kímélet) -> most nem kérdezzük, ez nem hiba
 _no_answer = {}       # egymás utáni válasz nélküli kérések oldalanként
 _count = {}           # lekérések száma oldalanként ebben a futásban
 
@@ -89,6 +90,8 @@ def _host(url):
 
 def http_get(url, tries=2):
     host = _host(url)
+    if host in _resting:
+        raise RateLimited(f"{host}: pihenő (kímélet), most szándékosan nem kérdezzük - ez nem hiba")
     if host in _blocked:
         raise RateLimited(f"{host}: nem válaszol vagy lassítást kért, ebben a futásban már nem kérdezzük")
     if host == "musor.tv" and _count.get(host, 0) >= MUSOR_BUDGET:
@@ -669,7 +672,7 @@ def run(args):
     # kímélet: ha nemrég már kérdeztük a musor.tv-t (pl. feltöltés miatti plusz futás), most csak újraírjuk a fájlt
     rest = not args.full and not args.check_channels and now - state.get("last_musor", 0) < MIN_GAP_MIN * 60
     if rest:
-        _blocked.add("musor.tv")
+        _resting.add("musor.tv")
         note(f"musor.tv: {MIN_GAP_MIN} percen belül már kérdeztük, most kihagyjuk (kímélet)")
     else:
         state["last_musor"] = now

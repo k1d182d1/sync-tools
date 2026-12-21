@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 25
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +64,18 @@ jobs:
         with:
           path: public
 
+      # A GitHub néha 1-2 mp-ig még nem látja a frissen feltöltött csomagot -> ilyenkor fél perc múlva még egyszer próbálja.
+      # Csak ha a második próba is hibás, akkor lesz piros a futás (és jön e-mail).
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Ujraproba varakozas
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       # A közzétételhez használt csomagot nyilvános repóból bárki letölthetné -> közzététel után azonnal töröljük.
