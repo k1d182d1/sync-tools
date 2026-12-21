@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Hun EPG - magyar XMLTV EPG generátor, automatikus forrásváltással.
+"""Hun EPG - magyar XMLTV EPG generátor, musor.tv alapján.
 
-Források prioritási sorrendben:  1. musor.tv   2. port.hu   3. tvmustra.hu
+Egyetlen forrás: musor.tv
 
 Minden futáskor (pl. 30 percenként):
   - a musor.tv adatait folyamatosan, kíméletesen frissíti (néhány tucat csatorna futásonként),
   - csatornánként ellenőrzi, hogy van-e érvényes műsor most és a következő órákra,
-  - ahol a musor.tv-ből nincs, ott port.hu-ra, majd tvmustra-ra vált,
-  - ha a musor.tv újra jó, automatikusan visszaáll rá,
+  - ha a musor.tv épp nem elérhető, a már letöltött műsort tartja meg, és később újrapróbálja,
   - kiírja: epg.xml.gz, epg.xml, report.txt, status.json, state.json.gz
 
 Csak a Python standard könyvtárát használja.
@@ -33,7 +32,6 @@ from xml.sax.saxutils import escape, quoteattr
 DAYS = 4                    # hány napot lásson előre az EPG
 MIN_AHEAD_H = 12            # érvényes, ha legalább ennyi órányi műsor van még előre
 PRIMARY_REFRESH_H = 6       # musor.tv adat ennyi óránként frissül csatornánként
-FALLBACK_REFRESH_H = 4      # tartalék forrás adat ennyi óránként frissül (ha használjuk)
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
 INVALID_REFRESH_H = 2       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
@@ -41,12 +39,11 @@ MAX_PRIMARY_PER_RUN = 30    # musor.tv csatornaoldal-lekérések max. száma egy
 MUSOR_BUDGET = 50           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
 HOST_DELAY = {"musor.tv": 2.5}  # a musor.tv-t lassabban kérdezzük
-PORT_BATCH = 15             # ennyi csatornát kér le egyszerre a port.hu-tól
 KEEP_PAST_H = 6             # ennyi órányi múltbeli műsort hagy meg
 MAX_DETAIL_PER_RUN = 50     # ennyi musor.tv adatlapot kér le legfeljebb egy futásban (a MUSOR_BUDGET-en belül)
 DETAIL_CACHE_DAYS = 7       # a letöltött leírásokat ennyi napig megjegyzi
-SOURCES = ("musortv", "porthu", "tvmustra")
-SOURCE_NAMES = {"musortv": "musor.tv", "porthu": "port.hu", "tvmustra": "tvmustra.hu"}
+SOURCES = ("musortv",)
+SOURCE_NAMES = {"musortv": "musor.tv"}
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 ROOT = Path(__file__).resolve().parent
@@ -64,16 +61,6 @@ def bp_offset(ts):
     start = _last_sunday(dt.year, 3).replace(hour=1)
     end = _last_sunday(dt.year, 10).replace(hour=1)
     return 2 if start <= dt < end else 1
-
-
-def bp_local_to_ts(y, mo, d, h, mi):
-    naive = datetime(y, mo, d, h, mi, tzinfo=timezone.utc).timestamp()
-    off = bp_offset(naive - 3600)
-    return int(naive - off * 3600)
-
-
-def bp_today(now):
-    return datetime.fromtimestamp(now + bp_offset(now) * 3600, timezone.utc).date()
 
 
 def xmltv_time(ts):
@@ -216,46 +203,6 @@ def fetch_musortv_detail(url):
     return text.strip(), cat
 
 
-# ----------------------------------------------------------------- 2. port.hu
-def fetch_porthu_batch(ids, now):
-    day0 = bp_today(now)
-    q = "&".join(f"channel_id%5B%5D={i}" for i in ids)
-    url = f"https://port.hu/tvapi?{q}&i_datetime_from={day0}&i_datetime_to={day0 + timedelta(days=DAYS)}"
-    data = json.loads(http_get(url).decode("utf-8", errors="replace"))
-    out = {i: [] for i in ids}
-    for day in data.values():
-        for ch in day.get("channels", []):
-            for p in ch.get("programs", []):
-                try:
-                    start = int(datetime.fromisoformat(p["start_datetime"]).timestamp())
-                    stop = int(datetime.fromisoformat(p["end_datetime"]).timestamp()) if p.get("end_datetime") else None
-                except (KeyError, ValueError, TypeError):
-                    continue
-                desc = one_desc(clean(p.get("description"), 1500), clean(p.get("short_description"), 300))
-                cat = ((p.get("restriction") or {}).get("category") or "").replace("-", " ")
-                out.setdefault(ch["id"], []).append([start, stop if stop and stop > start else None,
-                                                     clean(p.get("title"), 300), clean(p.get("episode_title"), 300), desc, cat])
-    return {k: finish(v) for k, v in out.items()}
-
-
-# ----------------------------------------------------------------- 3. tvmustra.hu
-def fetch_tvmustra(cid, now):
-    progs = []
-    day0 = bp_today(now)
-    for n in range(-1, DAYS):  # tegnapi oldal is: azon vannak a ma éjféli műsorok
-        day = day0 + timedelta(days=n)
-        s = http_get(f"https://www.tvmustra.hu/tvmusor/{cid}/{day}").decode("utf-8", errors="replace")
-        rows = re.findall(r'<div class="v-time">\s*(\d{1,2}):(\d{2})\s*</div>\s*<div class="v-title">([^<]+)</div>', s)
-        cur, last_min = day, -1
-        for h, m, title in rows:
-            mins = int(h) * 60 + int(m)
-            if mins < last_min:  # éjfél után: következő nap
-                cur = cur + timedelta(days=1)
-            last_min = mins
-            progs.append([bp_local_to_ts(cur.year, cur.month, cur.day, int(h), int(m)), None, clean(title, 300), "", "", ""])
-    return finish(progs)
-
-
 # ----------------------------------------------------------------- ellenőrzés
 def is_valid(progs, now):
     if not progs:
@@ -293,6 +240,14 @@ def load_state(state_file, state_url):
                 st["full_refresh"] = True
             # 2026-12-21: .hu -> .hunepg azonosítók (a letöltött adat megmarad, nem kell újra lekérni)
             st["channels"] = {(k[:-3] + ".hunepg" if k.endswith(".hu") else k): v for k, v in st["channels"].items()}
+            # csak a musor.tv adata marad meg (a korábbi többi forrásé törlődik)
+            st["channels"] = {k: {x: v[x] for x in SOURCES if x in v} for k, v in st["channels"].items()}
+            auto = st.get("auto") or {}
+            auto["seen"] = {x: v for x, v in auto.get("seen", {}).items() if x in SOURCES}
+            auto["added"] = [{x: c[x] for x in ("id", "name", "musortv")} for c in auto.get("added", []) if c.get("musortv")]
+            auto["remap"] = {b: {x: v for x, v in m.items() if x in SOURCES} for b, m in auto.get("remap", {}).items()}
+            if auto["seen"] or auto["added"]:
+                st["auto"] = auto
             return st
         except Exception as e:  # noqa: BLE001
             print(f"Sérült állapotfájl, újrakezdés: {e}")
@@ -452,7 +407,7 @@ def apply_auto(base, auto, now=None):
 
 
 def auto_update_channels(base, state, now, note, force=False):
-    """Naponta: a 3 oldal csatornalistáját összeveti a miénkkel, és biztonságos esetben automatikusan javít."""
+    """Naponta: a musor.tv csatornalistáját összeveti a miénkkel, és biztonságos esetben automatikusan javít."""
     last = state.get("list_check") or {}
     if not force and now - last.get("time", 0) < LIST_CHECK_H * 3600:
         return
@@ -463,7 +418,7 @@ def auto_update_channels(base, state, now, note, force=False):
         note(f"csatornalista-ellenőrzés nem indítható: {e}")
         return
     live = {}
-    for src, fn in (("musortv", bm.musortv), ("porthu", lambda: bm.porthu()[0]), ("tvmustra", bm.tvmustra)):
+    for src, fn in (("musortv", bm.musortv),):
         try:
             live[src] = {k: html.unescape(v) for k, v in fn().items()}
         except Exception as e:  # noqa: BLE001
@@ -471,8 +426,8 @@ def auto_update_channels(base, state, now, note, force=False):
     auto = state.setdefault("auto", {"remap": {}, "rename": {}, "added": []})
     auto.setdefault("reid", {})
     channels = apply_auto(base, auto, now)
-    abbr = {"musortv": "M", "porthu": "P", "tvmustra": "T"}
-    res = {"time": now, "renamed": [], "reid": [], "pending": [], "moved": [], "added": [], "missing": [], "skipped": []}
+    abbr = {"musortv": "M"}
+    res = {"time": now, "renamed": [], "reid": [], "moved": [], "added": [], "missing": [], "skipped": []}
 
     def changed_slot(ch_id, src):
         sl = state["channels"].get(ch_id, {}).get(src)
@@ -487,16 +442,19 @@ def auto_update_channels(base, state, now, note, force=False):
         if not healthy[src]:
             res["skipped"].append(f"{SOURCE_NAMES[src]}: a lista hiányos ({ratio:.0%}), ebből most nem módosít")
 
-    # 1) port.hu (stabil számazonosító) jelzi az átnevezést -> előbb csak "függőben"
-    pending = {}
-    if live.get("porthu") is not None and healthy.get("porthu"):
-        for c in channels:
-            nn = live["porthu"].get(c.get("porthu") or "")
-            if nn and nn != c["name"]:
-                pending[c["base"]] = nn
-
     seen = auto.setdefault("seen", {})          # forrásonként a legutóbb látott csatornanevek
-    moved_src = {}                               # csatorna -> mely forrásokban kapott új címet most
+
+    # 1) átnevezés: ugyanazon a címen a musor.tv más nevet mutat, mint legutóbb
+    pending = {}
+    if healthy.get("musortv"):
+        for c in channels:
+            before, nn = seen.get("musortv", {}).get(c["musortv"]), live["musortv"].get(c["musortv"])
+            if before and nn and nn != before and nn != c["name"]:
+                pending[c["base"]] = nn
+        if len(pending) > MAX_AUTO_NEW:     # tömeges változás = inkább az oldal alakult át -> semmit nem nevezünk át
+            res["skipped"].append(f"{len(pending)} átnevezés egyszerre - gyanús, nem módosítottam")
+            pending = {}
+
     # 2) új cím keresése minden forrásban (a régi ÉS a függő új néven is)
     for src in live:
         lst = live[src]
@@ -511,34 +469,19 @@ def auto_update_channels(base, state, now, note, force=False):
                 if len(cands) == 1:
                     res["moved"].append(f"{c['name']}: {SOURCE_NAMES[src]} {c[src]} -> {cands[0]}")
                     auto["remap"].setdefault(c["base"], {})[src] = cands[0]
-                    moved_src.setdefault(c["base"], set()).add(src)
                     c[src] = cands[0]
                     free.pop(cands[0])
                     changed_slot(c["id"], src)
                 else:
                     res["missing"].append(f"{c['name']} ({SOURCE_NAMES[src]}: {c[src]})")
 
-    # 3) átnevezés csak akkor, ha legalább 2 forrás egyezően mutatja az új nevet
-    #    (ha a csatorna csak 1 forrásban van, az az egy is elég)
+    # 3) az átnevezések érvényesítése
     for c in channels:
         new_name = pending.get(c["base"])
         if not new_name:
             continue
-        others = [s for s in ("musortv", "tvmustra") if c.get(s)]
-        def confirms(s):
-            if s not in live or not healthy.get(s):
-                return False
-            now_name = live[s].get(c[s], "")
-            before = seen.get(s, {}).get(c[s])
-            return (bm.norm(now_name) == bm.norm(new_name)          # ugyanazt az új nevet mutatja
-                    or s in moved_src.get(c["base"], ())            # új címre költözött
-                    or (before is not None and now_name and bm.norm(before) != bm.norm(now_name)))  # nála is változott a név
-        agree = [s for s in others if confirms(s)]
-        if others and not agree:
-            res["pending"].append(f"{c['name']} -> {new_name} (port.hu már átnevezte, a többi forrás még nem - várunk)")
-            continue
         old_name = c["name"]
-        res["renamed"].append(f"{old_name} -> {new_name} (megerősítette: port.hu" + "".join(f", {SOURCE_NAMES[s]}" for s in agree) + ")")
+        res["renamed"].append(f"{old_name} -> {new_name}")
         auto["rename"][c["base"]] = new_name
         c["name"] = new_name
         # az azonosító is kövesse az új nevet
@@ -561,9 +504,9 @@ def auto_update_channels(base, state, now, note, force=False):
         if healthy.get(src):
             seen[src] = dict(lst)
 
-    # új csatornák: csak musor.tv / port.hu alapján (magyar kínálat); tvmustra-t csak párosításhoz használjuk
+    # új csatornák
     new_rows = {}
-    for src in ("musortv", "porthu"):
+    for src in SOURCES:
         if src not in live or not healthy[src]:
             continue
         used = {c[src] for c in channels if c.get(src)}
@@ -573,16 +516,8 @@ def auto_update_channels(base, state, now, note, force=False):
             key = bm.norm(name)
             if any(bm.norm(c["name"]) == key for c in channels):
                 continue  # már megvan más néven/forrásban
-            row = new_rows.setdefault(key, {"name": name, "musortv": None, "porthu": None, "tvmustra": None})
+            row = new_rows.setdefault(key, {"name": name, "musortv": None})
             row[src] = cid
-            if src == "porthu":
-                row["name"] = name
-    if new_rows and "tvmustra" in live:
-        used_t = {c["tvmustra"] for c in channels if c.get("tvmustra")}
-        for key, row in new_rows.items():
-            t = [cid for cid, n in live["tvmustra"].items() if cid not in used_t and bm.norm(n) == key]
-            if len(t) == 1:
-                row["tvmustra"] = t[0]
     if len(new_rows) > MAX_AUTO_NEW:
         res["skipped"].append(f"{len(new_rows)} új csatorna egyszerre - gyanús, nem vettem fel: " + ", ".join(r["name"] for r in new_rows.values()))
     else:
@@ -653,7 +588,7 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
         ok = is_valid(progs, now)
         if src:
             per_src[src] += 1
-        flag = "OK " if ok and src == "musortv" else ("TAR" if ok else ("-- " if not src else "!! "))
+        flag = "OK " if ok else ("-- " if not src else "!! ")
         errs = "; ".join(f"{SOURCE_NAMES[s]}: {v['error']}" for s, v in state["channels"].get(c["id"], {}).items() if v.get("error"))
         rows.append(f"{flag} {c['name'][:30]:30} {SOURCE_NAMES.get(src, '-- nincs adat --'):14} {coverage_h(progs, now):6}h  {errs[:120]}")
         status["channels"][c["id"]] = {"name": c["name"], "source": src, "valid": ok, "hours_ahead": coverage_h(progs, now)}
@@ -667,22 +602,22 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     bad = sum(1 for r in rows if r.startswith("!!"))
     empty = sum(1 for r in rows if r.startswith("--"))
     head = [f"HUN EPG riport - {stamp} (Budapest)",
-            f"Csatornák: {len(channels)} | műsorok: {count} | kevés adat: {bad} | egyik forrásban sincs: {empty}",
+            f"Csatornák: {len(channels)} | műsorok: {count} | kevés adat: {bad} | nincs műsor: {empty}",
             "Forrás szerint: " + ", ".join(f"{SOURCE_NAMES[s]}={n}" for s, n in per_src.items()),
             f"Leírás: filmek és sorozatok (musor.tv) {pct_film}%, összes műsor {pct_long}%"
             + (f" | musor.tv adatlapokból még megnézendő: {state.get('details_left', 0)}" if state.get("details_left") else " | kész"),
-            "Jelölés: OK = musor.tv (elsődleges) | TAR = tartalék forrásból | !! = kevés adat (<12 óra előre) | -- = egyik forrás sem ad műsort",
+            "Jelölés: OK = rendben | !! = kevés adat (<12 óra előre) | -- = a musor.tv most nem ad műsort",
             "-" * 100]
     lc = state.get("list_check")
     lc_lines = []
     if lc:
         when = datetime.fromtimestamp(lc["time"] + bp_offset(lc["time"]) * 3600, timezone.utc).strftime("%Y-%m-%d %H:%M")
         lc_lines = ["-" * 100, f"CSATORNALISTA AUTOMATIKUS FRISSÍTÉS ({when}):"]
-        for key, label in (("renamed", "ÁTNEVEZVE (automatikusan)"), ("reid", "AZONOSÍTÓ VÁLTOZOTT - az editorban állítsd át az újra"), ("pending", "FÜGGŐBEN (még csak 1 forrás változtatott)"), ("moved", "ÚJ CÍM (automatikusan átállítva)"),
-                           ("added", "ÚJ CSATORNA (automatikusan felvéve)"), ("missing", "HIÁNYZIK egy forrásból (a tartalék pótolja)"),
+        for key, label in (("renamed", "ÁTNEVEZVE (automatikusan)"), ("reid", "AZONOSÍTÓ VÁLTOZOTT - az editorban állítsd át az újra"), ("moved", "ÚJ CÍM (automatikusan átállítva)"),
+                           ("added", "ÚJ CSATORNA (automatikusan felvéve)"), ("missing", "HIÁNYZIK a musor.tv listájáról"),
                            ("skipped", "NEM MÓDOSÍTOTT (biztonsági okból)")):
             lc_lines += [f"  {label}: {x}" for x in lc.get(key, [])]
-        if not any(lc.get(k) for k in ("renamed", "reid", "pending", "moved", "added", "missing", "skipped")):
+        if not any(lc.get(k) for k in ("renamed", "reid", "moved", "added", "missing", "skipped")):
             lc_lines.append("  nincs változás")
         auto = state.get("auto") or {}
         n = len(auto.get("rename", {})) + len(auto.get("remap", {})) + len(auto.get("added", []))
@@ -747,45 +682,7 @@ def run(args):
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
     enrich_descriptions(channels, state, now, note)
 
-    # 2) kik kellenek tartalékból?
-    def primary_ok(c):
-        return c["musortv"] and is_valid(slot(state, c["id"], "musortv")["progs"], now)
-
-    need = [c for c in channels if not primary_ok(c)]
-
-    # 3) port.hu - első tartalék (csoportos lekérés)
-    todo = [c for c in need if c["porthu"] and needs_fetch(slot(state, c["id"], "porthu"), now, FALLBACK_REFRESH_H)]
-    ok = fail = fails_in_row = 0
-    for i in range(0, len(todo), PORT_BATCH):
-        batch = todo[i:i + PORT_BATCH]
-        if fails_in_row >= 2:
-            note("port.hu nem elérhető, a többi csatornát a következő futásban próbálja")
-            break
-        try:
-            res = fetch_porthu_batch([c["porthu"] for c in batch], now)
-            for c in batch:
-                progs = res.get(c["porthu"]) or []
-                store(slot(state, c["id"], "porthu"), progs, now, "" if progs else "nincs adat")
-                ok += bool(progs)
-                fail += not progs
-            fails_in_row = 0
-        except RateLimited as e:
-            note(f"port.hu: {e}")
-            break
-        except Exception as e:  # noqa: BLE001
-            for c in batch:
-                store(slot(state, c["id"], "porthu"), None, now, str(e))
-            fail += len(batch)
-            fails_in_row += 1
-    note(f"port.hu: {ok} frissítve, {fail} hiba (tartalék kellett: {len(need)} csatornának)")
-
-    # 4) tvmustra.hu - második tartalék
-    need2 = [c for c in need if not (c["porthu"] and is_valid(slot(state, c["id"], "porthu")["progs"], now))]
-    todo = [c for c in need2 if c["tvmustra"] and needs_fetch(slot(state, c["id"], "tvmustra"), now, FALLBACK_REFRESH_H)]
-    ok, fail = fetch_each(todo, "tvmustra", fetch_tvmustra, state, now, note)
-    note(f"tvmustra.hu: {ok} frissítve, {fail} hiba (2. tartalék kellett: {len(need2)} csatornának)")
-
-    # 5) választás csatornánként: az első érvényes forrás prioritás szerint, különben a leghosszabb
+    # 2) mely csatornákhoz van műsor
     chosen = {}
     for c in channels:
         slots = state["channels"].get(c["id"], {})
