@@ -37,6 +37,7 @@ INVALID_REFRESH_H = 6       # ha a forrás működik, de kevés adatot ad (pl. h
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
 MAX_PRIMARY_PER_RUN = 18    # musor.tv csatornaoldal-lekérések max. száma egy futásban
 MUSOR_BUDGET = 25           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
+MIN_GAP_MIN = 50            # két futás között legalább ennyi percig nem kérdezzük a musor.tv-t
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
 HOST_DELAY = {"musor.tv": 2.5}  # a musor.tv-t lassabban kérdezzük
 KEEP_PAST_H = 6             # ennyi órányi múltbeli műsort hagy meg
@@ -657,8 +658,16 @@ def run(args):
         print(msg)
         log.append(msg)
 
+    # kímélet: ha nemrég már kérdeztük a musor.tv-t (pl. feltöltés miatti plusz futás), most csak újraírjuk a fájlt
+    rest = not args.full and not args.check_channels and now - state.get("last_musor", 0) < MIN_GAP_MIN * 60
+    if rest:
+        _blocked.add("musor.tv")
+        note(f"musor.tv: {MIN_GAP_MIN} percen belül már kérdeztük, most kihagyjuk (kímélet)")
+    else:
+        state["last_musor"] = now
+
     # 0) naponta egyszer: csatornalista automatikus frissítése (átnevezés, új cím, új csatorna)
-    if not args.only:
+    if not args.only and not rest:
         auto_update_channels(base, state, now, note, force=args.check_channels)
     channels = apply_auto(base, state.get("auto") or {}, now)
     if args.only:

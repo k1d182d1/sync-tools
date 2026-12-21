@@ -42,6 +42,24 @@ jobs:
           printf '<!doctype html><meta name="robots" content="noindex"><title>.</title>\n' > public/index.html
           touch public/.nojekyll
 
+      # Csillagok + másolatok (fork) száma: ha nőtt az előző időzített futás óta -> a végén e-mail
+      - name: Csillagok figyelese
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EPG_TOKEN: ${{ secrets.EPG_TOKEN }}
+          BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          OLD=$(curl -sf --max-time 20 "$BASE/$EPG_TOKEN/stars.txt") || OLD=""
+          NEW=$(gh api "repos/${{ github.repository }}" --jq '.stargazers_count + .forks_count') || NEW=""
+          [[ "$OLD" =~ ^[0-9]+$ ]] || OLD=""
+          [[ "$NEW" =~ ^[0-9]+$ ]] || NEW="$OLD"
+          echo "csillag+masolat: elozo=$OLD most=$NEW"
+          KEEP="$NEW"
+          if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$NEW" -gt "$OLD" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then echo "STAR_ALERT=1" >> "$GITHUB_ENV"; else KEEP="$OLD"; fi
+          fi
+          if [ -n "$KEEP" ]; then echo "$KEEP" > "public/$EPG_TOKEN/stars.txt"; fi
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -99,5 +117,9 @@ jobs:
           fi
           if [ "$(date -u +%H)" = "06" ] && grep -q ALERT public/*/health.txt; then
             echo "::error::$(grep ALERT public/*/health.txt | head -1)"
+            exit 1
+          fi
+          if [ "$STAR_ALERT" = "1" ]; then
+            echo "::error::Valaki megtalálta a projektet (új csillagozás vagy másolat). Az EPG rendben működik."
             exit 1
           fi
