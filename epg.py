@@ -559,11 +559,16 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
         """Az aktuális azonosító + átnevezés után a régi(ek), átmenetileg."""
         return [(c["id"], c["name"])] + [(a["id"], a["name"] + " (régi)") for a in c.get("aliases", [])]
 
+    try:  # saját, átlátszó logók (data/logos.json) - ha hiányzik vagy hibás, logó nélkül megy tovább
+        logos = json.loads((ROOT / "data" / "logos.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        logos = {}
     for c in channels:
         if not chosen.get(c["id"]):
             continue  # egyik forrásban sincs műsor -> ne legyen üres csatorna a fájlban
+        icon = f'    <icon src={quoteattr(logos[c["id"]])}/>\n' if logos.get(c["id"]) else ""
         for xid, xname in xml_ids(c):
-            buf.write(f'  <channel id={quoteattr(xid)}>\n    <display-name lang="hu">{escape(xname)}</display-name>\n  </channel>\n')
+            buf.write(f'  <channel id={quoteattr(xid)}>\n    <display-name lang="hu">{escape(xname)}</display-name>\n{icon}  </channel>\n')
     count = 0
     for c in channels:
         src = chosen.get(c["id"])
