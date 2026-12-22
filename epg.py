@@ -84,6 +84,65 @@ class RateLimited(RuntimeError):
     """Az oldal lassítást kért, vagy elértük a futásonkénti keretet."""
 
 
+# ----------------------------------------------------------------- házirend (robots.txt)
+ROBOTS_REFRESH_H = 24
+_robots = {}          # host -> [(allow, minta), ...] a "User-agent: *" csoportból
+
+
+def parse_robots(text):
+    """A 'User-agent: *' csoport Allow/Disallow sorai."""
+    rules, group, in_star, seen_rule = [], [], False, False
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        k, v = (x.strip() for x in line.split(":", 1))
+        k = k.lower()
+        if k == "user-agent":
+            if seen_rule:  # új csoport kezdődik
+                group, in_star, seen_rule = [], False, False
+            group.append(v)
+            in_star = in_star or v == "*"
+        elif k in ("allow", "disallow"):
+            seen_rule = True
+            if in_star and v:
+                rules.append((k == "allow", v))
+    return rules
+
+
+def _robots_match(pattern, path):
+    rx = "".join(".*" if ch == "*" else ("$" if ch == "$" and i == len(pattern) - 1 else re.escape(ch))
+                 for i, ch in enumerate(pattern))
+    return re.match(rx, path) is not None
+
+
+def robots_allowed(host, path):
+    """Google-féle szabály: a leghosszabb illeszkedő minta dönt, egyenlőnél az Allow nyer."""
+    best = None
+    for allow, pat in _robots.get(host, []):
+        if _robots_match(pat, path):
+            key = (len(pat), allow)
+            if best is None or key > best:
+                best = key
+    return best is None or best[1]
+
+
+def load_robots(state, now, note, host="musor.tv"):
+    """Naponta egyszer elolvassa az oldal házirendjét; hiba esetén a legutóbbit használja."""
+    r = state.setdefault("robots", {})
+    if now - r.get("fetched", 0) >= ROBOTS_REFRESH_H * 3600 and host not in _resting:
+        try:
+            r["rules"] = parse_robots(http_get(f"https://{host}/robots.txt").decode("utf-8", errors="replace"))
+            r["fetched"] = now
+            note(f"{host}: házirend (robots.txt) beolvasva, {len(r['rules'])} szabály")
+        except RuntimeError as e:
+            if "404" in str(e) or "410" in str(e):  # nincs házirend -> minden szabad
+                r["rules"], r["fetched"] = [], now
+            else:
+                note(f"{host}: házirend most nem olvasható ({e}), a legutóbbit használjuk")
+    _robots[host] = [tuple(x) for x in r.get("rules", [])]
+
+
 def _host(url):
     h = url.split("/")[2]
     return h[4:] if h.startswith("www.") else h
@@ -95,6 +154,9 @@ def http_get(url, tries=2):
         raise RateLimited(f"{host}: pihenő (kímélet), most szándékosan nem kérdezzük - ez nem hiba")
     if host in _blocked:
         raise RateLimited(f"{host}: nem válaszol vagy lassítást kért, ebben a futásban már nem kérdezzük")
+    path = "/" + url.split("/", 3)[3] if url.count("/") >= 3 else "/"
+    if not path.startswith("/robots.txt") and not robots_allowed(host, path):
+        raise RateLimited(f"{host}: a házirend (robots.txt) tiltja ezt az oldalt, nem kérjük le: {path}")
     if host == "musor.tv" and _count.get(host, 0) >= MUSOR_BUDGET:
         raise RateLimited("musor.tv: futásonkénti keret elérve")
     _count[host] = _count.get(host, 0) + 1
@@ -438,6 +500,9 @@ def auto_update_channels(base, state, now, note, force=False):
     last = state.get("list_check") or {}
     if not force and now - last.get("time", 0) < LIST_CHECK_H * 3600:
         return
+    if not robots_allowed("musor.tv", "/"):
+        note("csatornalista-ellenőrzés kihagyva: a musor.tv házirendje tiltja a főoldalt")
+        return
     try:
         from tools import build_channel_map as bm
         from tools.finalize_channels import EXCLUDE, SUFFIX, slug
@@ -667,6 +732,9 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     if fresh_pct < 50:
         alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 48 órában "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
+    if not robots_allowed("musor.tv", "/heti/tvmusor/x"):
+        alerts.append("ALERT: a musor.tv házirendje (robots.txt) már tiltja a műsoroldalakat, "
+                      "a rendszer nem kéri le őket - szólj Claude-nak")
     if with_data < 0.8 * len(channels):
         alerts.append(f"ALERT: csak {with_data}/{len(channels)} csatornán van műsor")
     status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
@@ -696,6 +764,7 @@ def run(args):
         note(f"musor.tv: {MIN_GAP_MIN} percen belül már kérdeztük, most kihagyjuk (kímélet)")
     else:
         state["last_musor"] = now
+    load_robots(state, now, note)  # a musor.tv saját házirendjét betartjuk
 
     # 0) naponta egyszer: csatornalista automatikus frissítése (átnevezés, új cím, új csatorna)
     if not args.only and not rest:
