@@ -31,7 +31,8 @@ from xml.sax.saxutils import escape, quoteattr
 # ----------------------------------------------------------------- beállítások
 DAYS = 4                    # hány napot lásson előre az EPG
 MIN_AHEAD_H = 12            # érvényes, ha legalább ennyi órányi műsor van még előre
-PRIMARY_REFRESH_H = 24       # musor.tv adat ennyi óránként frissül csatornánként
+PRIMARY_REFRESH_H = 24       # musor.tv adat ennyi óránként frissül csatornánként (a felhasználó saját csatornái)
+OTHER_REFRESH_H = 72         # a többi csatorna ritkábban (kímélet); 12 óránál kevesebb előre -> úgyis frissül
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
 INVALID_REFRESH_H = 24       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
 MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást ebben a futásban kihagyjuk (nem elérhető)
@@ -290,6 +291,16 @@ def needs_fetch(sl, now, refresh_h):
     return now - sl["fetched"] > limit * 3600
 
 
+def load_favorites():
+    """A felhasználó saját csatornái (data/kedvencek.json). Ha hiányzik vagy hibás: mindegyik naponta frissül, mint régen."""
+    try:
+        return set(json.loads((ROOT / "data" / "kedvencek.json").read_text(encoding="utf-8"))["csatornak"])
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+FAVORITES = load_favorites()
+
 FILM_RE = re.compile(r"film|sorozat", re.I)
 
 
@@ -331,8 +342,12 @@ def enrich_descriptions(channels, state, now, note):
         k = title_key(p[6])
         return k not in filled and empty.get(k, 0) >= 2
 
+    fav_urls = set()
+    for c in channels:
+        if c["id"] in FAVORITES:
+            fav_urls.update(p[6] for p in state["channels"].get(c["id"], {}).get("musortv", {}).get("progs", []) if len(p) > 6 and p[6])
     want = [p for p in want if not hopeless(p)]
-    want.sort(key=lambda p: (not FILM_RE.search(p[4]), p[0]))  # filmek, sorozatok előre
+    want.sort(key=lambda p: (p[6] not in fav_urls, not FILM_RE.search(p[4]), p[0]))  # saját csatornák, filmek, sorozatok előre
     done = fails = in_row = 0
     for p in want:
         if done >= MAX_DETAIL_PER_RUN or in_row >= MAX_FAILS_IN_ROW:
@@ -696,10 +711,11 @@ def run(args):
         if not c["musortv"]:
             continue
         sl = slot(state, c["id"], "musortv")
-        if needs_fetch(sl, now, PRIMARY_REFRESH_H):
+        if needs_fetch(sl, now, PRIMARY_REFRESH_H if (not FAVORITES or c["id"] in FAVORITES) else OTHER_REFRESH_H):
             todo.append(c)
     # legrégebbi elöl; a legutóbb hibás csatornák a végén, hogy ne tartsák fel a többit
-    todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), slot(state, c["id"], "musortv")["fetched"]))
+    todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), bool(FAVORITES) and c["id"] not in FAVORITES,
+                             slot(state, c["id"], "musortv")["fetched"]))  # saját csatornák előre
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
