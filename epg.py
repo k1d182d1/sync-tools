@@ -7,7 +7,7 @@ Minden futáskor (pl. 30 percenként):
   - a musor.tv adatait folyamatosan, kíméletesen frissíti (néhány tucat csatorna futásonként),
   - csatornánként ellenőrzi, hogy van-e érvényes műsor most és a következő órákra,
   - ha a musor.tv épp nem elérhető, a már letöltött műsort tartja meg, és később újrapróbálja,
-  - kiírja: epg.xml.gz, epg.xml, report.txt, status.json, state.json.gz
+  - kiírja: epg.xml.gz, epg.xml, report.txt, info.txt, status.json, state.json.gz
 
 Csak a Python standard könyvtárát használja.
 
@@ -452,7 +452,10 @@ def fetch_each(todo, src, fn, state, now, note):
             progs = fn(c[src], now)
             if not progs:
                 raise RuntimeError("üres oldal / nincs műsor")
+            old = max(sl.get("progs") or [[0, 0, ""]], key=lambda p: p[1])
             store(sl, progs, now)
+            new = max(progs, key=lambda p: p[1])
+            state.setdefault("_round", []).append([c["name"], old[1], old[2], new[1], new[2]])
             ok += 1
             in_row = 0
         except RateLimited as e:
@@ -628,6 +631,57 @@ def auto_update_channels(base, state, now, note, force=False):
             len(res["renamed"]), len(res["moved"]), len(res["added"]), len(res["missing"])))
 
 
+# ----------------------------------------------------------------- egyszerű magyar összefoglaló (info.txt)
+_NAPOK = ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"]
+_NAP_R = ["h", "k", "sze", "cs", "p", "szo", "v"]
+
+
+def _bp(ts):
+    return datetime.fromtimestamp(ts + bp_offset(ts) * 3600, timezone.utc)
+
+
+def _mikor(ts, now):
+    """'ma 08:12', 'tegnap 21:40', 'dec. 20. 13:05'."""
+    if not ts:
+        return "még soha"
+    d, n = _bp(ts), _bp(now)
+    diff = (n.date() - d.date()).days
+    nap = "ma" if diff == 0 else "tegnap" if diff == 1 else f"{d.month:02d}.{d.day:02d}."
+    return f"{nap} {d:%H:%M}"
+
+
+def _eddig(ts):
+    d = _bp(ts)
+    return f"{d.month:02d}.{d.day:02d}. ({_NAP_R[d.weekday()]}) {d:%H:%M}"
+
+
+def make_info(state, now, alerts):
+    """Egyszerű magyar összefoglaló: a legutóbbi két musor.tv-frissítés, csatornánként előtte/most."""
+    g = _bp(now)
+    L = ["HUN EPG - LEGUTÓBBI FRISSÍTÉSEK",
+         "=" * 70,
+         f"EPG fájl elkészült:  {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M}",
+         f"Állapot:             {'RENDBEN - működik' if not alerts else 'GOND VAN - szólj Claude-nak'}",
+         *[f"  {a}" for a in alerts],
+         "",
+         "A rendszer kb. 3 óránként egy-egy adag csatornát frissít a musor.tv-ről.",
+         "Ha a 'most' későbbi, mint az 'előtte', akkor a frissítés rendben továbbvitte a műsort.",
+         "(Az IPTVEditor naponta egyszer tölti le, ezért a tévén pár óra késés lehet.)",
+         ""]
+    for i, h in enumerate(state.get("history", [])):
+        L += [f"{'LEGUTÓBBI' if i == 0 else 'ELŐZŐ'} FRISSÍTÉS: {_mikor(h['t'], now)}   "
+              f"({len(h['items'])} csatorna frissült" + (f", {h['fail']} hiba)" if h.get("fail") else ")"),
+              "-" * 70]
+        for name, pe, pt, ne, nt in sorted(h["items"], key=lambda x: x[0].lower()):
+            elotte = f"{_eddig(pe)}-ig ({html.unescape(pt)[:38]})" if pe else "(nem volt adat)"
+            L += [f"  {name[:20]:<20} előtte: {elotte}",
+                  f"  {'':<20} most:   {_eddig(ne)}-ig ({html.unescape(nt)[:38]})"]
+        L.append("")
+    if not state.get("history"):
+        L.append("Még nincs rögzített frissítés - a következő musor.tv-körben jelenik meg.")
+    return "\n".join(L) + "\n"
+
+
 # ----------------------------------------------------------------- kimenet
 def write_outputs(out_dir, channels, chosen, state, now, log):
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -725,13 +779,21 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
 
     # egészség-ellenőrzés -> health.txt (a GitHub ebből küld e-mailt, ha baj van)
     mt = [c for c in channels if c.get("musortv")]
-    fresh = sum(1 for c in mt if now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0) < 48 * 3600)
-    fresh_pct = round(100 * fresh / len(mt)) if mt else 100
+    def age(c):
+        return now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0)
+    own = [c for c in mt if not FAVORITES or c["id"] in FAVORITES]
+    other = [c for c in mt if c not in own]
+    # saját csatornák naponta frissülnek -> 48 óra a határ; a többi eleve 3 naponta -> 96 óra
+    own_pct = round(100 * sum(age(c) < 48 * 3600 for c in own) / len(own)) if own else 100
+    other_pct = round(100 * sum(age(c) < (OTHER_REFRESH_H + 24) * 3600 for c in other) / len(other)) if other else 100
+    fresh_pct = min(own_pct, other_pct)
     with_data = sum(1 for c in channels if chosen.get(c["id"]))
     alerts = []
-    if fresh_pct < 50:
-        alerts.append(f"ALERT: a musor.tv csatornák csak {fresh_pct}%-a frissült az elmúlt 48 órában "
+    if own_pct < 50:
+        alerts.append(f"ALERT: a saját csatornáidnak csak {own_pct}%-a frissült az elmúlt 48 órában "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
+    if other_pct < 50:
+        alerts.append(f"ALERT: a többi csatornának csak {other_pct}%-a frissült az elmúlt 96 órában - szólj Claude-nak")
     if not robots_allowed("musor.tv", "/heti/tvmusor/x"):
         alerts.append("ALERT: a musor.tv házirendje (robots.txt) már tiltja a műsoroldalakat, "
                       "a rendszer nem kéri le őket - szólj Claude-nak")
@@ -740,6 +802,7 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
     (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "health.txt").write_text(("\n".join(alerts) if alerts else "OK") + "\n", encoding="utf-8")
+    (out_dir / "info.txt").write_text(make_info(state, now, alerts), encoding="utf-8-sig")
     return count, bad, per_src
 
 
@@ -788,6 +851,9 @@ def run(args):
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
+    rnd = state.pop("_round", [])
+    if rnd or fail:  # az info.txt-hez: a legutóbbi két tényleges frissítés
+        state["history"] = ([{"t": now, "items": rnd, "fail": fail}] + state.get("history", []))[:2]
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
 
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
