@@ -688,7 +688,7 @@ def make_html(channels, chosen, state, now, alerts):
         progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
         cur = next((p for p in progs if p[0] <= now < p[1]), None)
         ahead_h = (max(p[1] for p in progs) - now) / 3600 if progs else 0
-        cls = "ok" if ahead_h >= 24 else "warn" if ahead_h >= MIN_AHEAD_H else "bad"
+        cls = "ok" if ahead_h >= 48 else "warn" if ahead_h >= MIN_AHEAD_H else "bad"
         bad += cls == "bad"
         last = max(progs, key=lambda p: p[1]) if progs else None
         eddig = (f"{_eddig(last[1])}-ig<div class='lt'>{E(html.unescape(last[2]))}</div>") if last else "nincs műsor"
@@ -766,7 +766,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>Az oldal óránként frissül magától.</b> Bármikor megnyitod, mindig a legújabbat látod.</li>
 <li><b>Legutóbbi / Előző frissítés:</b> ekkor hozott új műsort a rendszer. Rákattintva látod csatornánként: <i>előtte meddig volt → most meddig van</i>. Ha a „most” későbbi, a frissítés rendben továbbvitte a műsort.</li>
 <li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta).</li>
-<li><b>Színes csík bal oldalt:</b> 🟩 rendben (legalább 1 napnyi műsor előre) · 🟨 kevés · 🟥 nagyon kevés – ilyenkor a rendszer magától újra lekéri.</li>
+<li><b>Színes csík bal oldalt:</b> 🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb – ritka, többnyire a musor.tv-n sincs még több · 🟥 12 óránál kevesebb – a rendszer magától újra lekéri.</li>
 <li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
 <li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
 <li>Ez az oldal <b>csak a te GitHubodról</b> jön, a musor.tv-t nem terheli, akárhányszor nyitod meg.</li>
@@ -774,7 +774,8 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
-<div class="leg">🟩 legalább 1 napnyi műsor előre · 🟨 12–24 óra · 🟥 12 óránál kevesebb (ilyenkor magától újra lekéri)<br>
+<div class="leg">🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb: ritka, többnyire a musor.tv-n sincs még több ·
+🟥 12 óránál kevesebb: a rendszer magától újra lekéri<br>
 Kattints egy csatornára: lenyílik a teljes műsora napokra bontva (a legfrissebb EPG-ből).<br>
 Az IPTVEditor naponta egyszer tölti le az EPG-t, ezért a tévén pár óra késés lehet.</div>
 <script>
