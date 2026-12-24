@@ -1,5 +1,5 @@
 {
- "_megjegyzes": "A felhasznalo sajat csatornai: ezek naponta frissulnek, a tobbi ritkabban.",
+ "_megjegyzes": "A felhasznalo sajat csatornai: ezek naponta frissulnek, a tobbi 3 naponta. A 'ritkabban' listaban levok (sajat, de kevesbe fontos) 2 naponta.",
  "csatornak": [
   "amc.hunepg",
   "atv.hunepg",
@@ -58,5 +58,23 @@
   "viasat2.hunepg",
   "viasat3.hunepg",
   "viasat6.hunepg"
+ ],
+ "ritkabban": [
+  "atv.hunepg",
+  "atvextra.hunepg",
+  "dunatelevizio.hunepg",
+  "dunaworld.hunepg",
+  "eurosport1.hunepg",
+  "eurosport2.hunepg",
+  "m1.hunepg",
+  "m2petofitv.hunepg",
+  "m4sport+.hunepg",
+  "m4sport.hunepg",
+  "m5.hunepg",
+  "nationalgeographic.hunepg",
+  "nationalgeographicwild.hunepg",
+  "travelchannel.hunepg",
+  "travelxp.hunepg",
+  "tvpaprika.hunepg"
  ]
 }

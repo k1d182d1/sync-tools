@@ -32,6 +32,7 @@ from xml.sax.saxutils import escape, quoteattr
 DAYS = 4                    # hány napot lásson előre az EPG
 MIN_AHEAD_H = 12            # érvényes, ha legalább ennyi órányi műsor van még előre
 PRIMARY_REFRESH_H = 24       # musor.tv adat ennyi óránként frissül csatornánként (a felhasználó saját csatornái)
+SLOW_REFRESH_H = 48          # saját, de kevésbé fontos csatornák (kedvencek.json "ritkabban")
 OTHER_REFRESH_H = 72         # a többi csatorna ritkábban (kímélet); 12 óránál kevesebb előre -> úgyis frissül
 RETRY_MIN = 25              # hibás forrást ennyi perc után próbálunk újra (visszaállás)
 INVALID_REFRESH_H = 24       # ha a forrás működik, de kevés adatot ad (pl. helyi TV), ennyi óránként nézzük újra
@@ -363,6 +364,23 @@ def load_favorites():
 
 FAVORITES = load_favorites()
 
+
+def load_slow():
+    try:
+        return set(json.loads((ROOT / "data" / "kedvencek.json").read_text(encoding="utf-8")).get("ritkabban", []))
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+SLOW = load_slow()
+
+
+def refresh_h(cid):
+    """Hány óránként frissüljön egy csatorna: saját 24, saját-de-ritkábban 48, többi 72."""
+    if FAVORITES and cid not in FAVORITES:
+        return OTHER_REFRESH_H
+    return SLOW_REFRESH_H if cid in SLOW else PRIMARY_REFRESH_H
+
 FILM_RE = re.compile(r"film|sorozat", re.I)
 
 
@@ -653,7 +671,7 @@ def _eddig(ts):
 
 
 def make_html(channels, chosen, state, now, alerts):
-    """Áttekinthető állapotoldal: zöld/piros lámpa + a saját csatornák kártyán, logóval."""
+    """Áttekinthető állapotoldal: zöld/piros lámpa + a saját csatornák listában, logóval."""
     from html import escape as E
     try:
         logos = json.loads((ROOT / "data" / "logos.json").read_text(encoding="utf-8"))
@@ -662,19 +680,21 @@ def make_html(channels, chosen, state, now, alerts):
     horizon = now + DAYS * 86400
     own = sorted([c for c in channels if not FAVORITES or c["id"] in FAVORITES], key=lambda c: c["name"].lower())
     cards, bad = [], 0
-    for c in own:
+    for n, c in enumerate(own, 1):
         sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
         progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
         cur = next((p for p in progs if p[0] <= now < p[1]), None)
         ahead_h = (max(p[1] for p in progs) - now) / 3600 if progs else 0
         cls = "ok" if ahead_h >= 48 else "warn" if ahead_h >= 24 else "bad"
         bad += cls == "bad"
-        eddig = f"{_eddig(min(max(p[1] for p in progs), horizon))}-ig" if progs else "nincs műsor"
+        last = max(progs, key=lambda p: p[1]) if progs else None
+        eddig = (f"{_eddig(last[1])}-ig<div class='lt'>{E(html.unescape(last[2]))}</div>") if last else "nincs műsor"
         logo = f'<img src="{E(logos[c["id"]])}" alt="">' if logos.get(c["id"]) else ""
-        most = E(html.unescape(cur[2])) if cur else ""
-        cards.append(f'<tr class="{cls}"><td class="dot"></td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
+        most = (f"<span class='tm'>{_bp(cur[0]):%H:%M}–{_bp(cur[1]):%H:%M}</span> {E(html.unescape(cur[2]))}") if cur else ""
+        gyak = {24: "naponta", 48: "2 naponta", 72: "3 naponta"}.get(refresh_h(c["id"]), "")
+        cards.append(f'<tr class="{cls}"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
                      f'<td class="till">{eddig}</td><td class="now">{most}</td>'
-                     f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}</td></tr>')
+                     f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
     good = not alerts and bad == 0
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
@@ -696,11 +716,13 @@ tr.bad td{{background:#2a1c1e}}
 .logo{{width:90px;text-align:center}} .logo img{{max-height:30px;max-width:80px;vertical-align:middle}}
 .nm{{font-weight:700;white-space:nowrap}} .till{{white-space:nowrap;font-weight:600}}
 .now{{color:#bbb;font-size:14px;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.upd{{font-size:13px;color:#888;white-space:nowrap}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
+.upd{{font-size:13px;color:#888;white-space:nowrap}} .no{{color:#888;text-align:right;width:28px}}
+.lt{{font-size:12px;color:#999;font-weight:400;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tm{{color:#7cc4ff;font-weight:600}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
 {banner}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
-<table><tr><th></th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
+<table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 legalább 2 napnyi műsor előre · 🟨 1–2 nap · 🟥 kevesebb mint 1 nap<br>
 Az IPTVEditor naponta egyszer tölti le az EPG-t, ezért a tévén pár óra késés lehet.</div>
 </body></html>
@@ -808,14 +830,14 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
         return now - state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0)
     own = [c for c in mt if not FAVORITES or c["id"] in FAVORITES]
     other = [c for c in mt if c not in own]
-    # saját csatornák naponta frissülnek -> 48 óra a határ; a többi eleve 3 naponta -> 96 óra
-    own_pct = round(100 * sum(age(c) < 48 * 3600 for c in own) / len(own)) if own else 100
+    # mindegyik csatornának a saját frissítési ideje + 24 óra a határ (24->48, 48->72, 72->96 óra)
+    own_pct = round(100 * sum(age(c) < (refresh_h(c["id"]) + 24) * 3600 for c in own) / len(own)) if own else 100
     other_pct = round(100 * sum(age(c) < (OTHER_REFRESH_H + 24) * 3600 for c in other) / len(other)) if other else 100
     fresh_pct = min(own_pct, other_pct)
     with_data = sum(1 for c in channels if chosen.get(c["id"]))
     alerts = []
     if own_pct < 50:
-        alerts.append(f"ALERT: a saját csatornáidnak csak {own_pct}%-a frissült az elmúlt 48 órában "
+        alerts.append(f"ALERT: a saját csatornáidnak csak {own_pct}%-a frissült időben "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
     if other_pct < 50:
         alerts.append(f"ALERT: a többi csatornának csak {other_pct}%-a frissült az elmúlt 96 órában - szólj Claude-nak")
@@ -868,7 +890,7 @@ def run(args):
         if not c["musortv"]:
             continue
         sl = slot(state, c["id"], "musortv")
-        if needs_fetch(sl, now, PRIMARY_REFRESH_H if (not FAVORITES or c["id"] in FAVORITES) else OTHER_REFRESH_H):
+        if needs_fetch(sl, now, refresh_h(c["id"])):
             todo.append(c)
     # legrégebbi elöl; a legutóbb hibás csatornák a végén, hogy ne tartsák fel a többit
     todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), bool(FAVORITES) and c["id"] not in FAVORITES,
