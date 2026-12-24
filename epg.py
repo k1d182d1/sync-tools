@@ -685,7 +685,7 @@ def make_html(channels, chosen, state, now, alerts):
         progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
         cur = next((p for p in progs if p[0] <= now < p[1]), None)
         ahead_h = (max(p[1] for p in progs) - now) / 3600 if progs else 0
-        cls = "ok" if ahead_h >= 48 else "warn" if ahead_h >= 24 else "bad"
+        cls = "ok" if ahead_h >= 24 else "warn" if ahead_h >= MIN_AHEAD_H else "bad"
         bad += cls == "bad"
         last = max(progs, key=lambda p: p[1]) if progs else None
         eddig = (f"{_eddig(last[1])}-ig<div class='lt'>{E(html.unescape(last[2]))}</div>") if last else "nincs műsor"
@@ -695,11 +695,14 @@ def make_html(channels, chosen, state, now, alerts):
         cards.append(f'<tr class="{cls}"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
                      f'<td class="till">{eddig}</td><td class="now">{most}</td>'
                      f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
-    good = not alerts and bad == 0
+    good = not alerts
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
               + "".join(f"<p class='al'>{E(a)}</p>" for a in alerts))
+    if good and bad:
+        banner += (f"<p class='al' style='color:#e3b341'>{bad} csatornán most kevés a műsor - valószínűleg a musor.tv-n "
+                   "sincs még több; a rendszer magától újra megnézi. Ha napokig így marad, szólj.</p>")
     return f"""<!doctype html><html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>EPG állapot</title><style>
@@ -723,7 +726,7 @@ tr.bad td{{background:#2a1c1e}}
 {banner}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
-<div class="leg">🟩 legalább 2 napnyi műsor előre · 🟨 1–2 nap · 🟥 kevesebb mint 1 nap<br>
+<div class="leg">🟩 legalább 1 napnyi műsor előre · 🟨 12–24 óra · 🟥 12 óránál kevesebb (ilyenkor magától újra lekéri)<br>
 Az IPTVEditor naponta egyszer tölti le az EPG-t, ezért a tévén pár óra késés lehet.</div>
 </body></html>
 """
