@@ -920,7 +920,10 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
     (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "health.txt").write_text(("\n".join(alerts) if alerts else "OK") + "\n", encoding="utf-8")
-    (out_dir / "info.html").write_text(make_html(channels, chosen, state, now, alerts), encoding="utf-8")
+    try:  # az állapotoldal csak kényelmi extra: ha hibázna, az EPG-t akkor se állítsa meg
+        (out_dir / "info.html").write_text(make_html(channels, chosen, state, now, alerts), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"info.html nem készült el (az EPG ettől rendben van): {e}")
     return count, bad, per_src
 
 
