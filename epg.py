@@ -685,6 +685,22 @@ def _eddig(ts):
     return f"{d.month:02d}.{d.day:02d}. ({_NAP_R[d.weekday()]}) {d:%H:%M}"
 
 
+def _hiba_magyarul(err):
+    """A kör hibájának egyszerű magyar magyarázata az oldalra."""
+    e = (err or "").lower()
+    if "timed out" in e or "timeout" in e:
+        why = "a musor.tv nem válaszolt időben (lassú vagy túlterhelt volt)"
+    elif "403" in e or "429" in e:
+        why = "a musor.tv most nem engedett be"
+    elif "üres oldal" in e:
+        why = "a musor.tv üres oldalt adott"
+    else:
+        why = "a musor.tv most nem volt elérhető"
+    return (f"Ebben a körben {why}. Ez nem a rendszer hibája: a rendszer kíméletből abbahagyta, "
+            "és a következő kör (kb. 3 óra múlva) magától újra próbálja. A műsor addig is megvan. "
+            "Ha egy napnál tovább tart, e-mailt kapsz.")
+
+
 def make_html(channels, chosen, state, now, alerts):
     """Áttekinthető állapotoldal: zöld/piros lámpa + a saját csatornák listában, logóval."""
     from html import escape as E
@@ -728,7 +744,8 @@ def make_html(channels, chosen, state, now, alerts):
             f"<details class='hist'><summary>{okk} <b>{'Legutóbbi' if i == 0 else 'Előző'} frissítés: {_mikor(h['t'], now)}</b>"
             f" – {len(items)} csatorna, ebből {fwd} vitte tovább a műsort"
             + (f", {h['fail']} hiba" if h.get("fail") else "") + " <span class='lt'>(kattints a részletekért)</span></summary>"
-            f"<table><tr><th>Csatorna</th><th>Előtte</th><th></th><th>Most</th></tr>{rows}</table></details>")
+            + (f"<p class='al' style='color:#e3b341;text-align:left'>{_hiba_magyarul(h.get('err', ''))}</p>" if h.get("fail") else "")
+            + f"<table><tr><th>Csatorna</th><th>Előtte</th><th></th><th>Most</th></tr>{rows}</table></details>")
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
@@ -986,7 +1003,10 @@ def run(args):
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
     rnd = state.pop("_round", [])
     if rnd or fail:  # az info.html-hez: a legutóbbi két tényleges musor.tv-frissítés
-        state["history"] = ([{"t": now, "items": rnd, "fail": fail}] + state.get("history", []))[:2]
+        errs = [slot(state, c["id"], "musortv")["error"] for c in todo
+                if slot(state, c["id"], "musortv").get("tried") == now and slot(state, c["id"], "musortv")["error"]]
+        state["history"] = ([{"t": now, "items": rnd, "fail": fail, "err": (errs[0] if errs else "")[:200]}]
+                            + state.get("history", []))[:2]
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
 
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
