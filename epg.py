@@ -682,7 +682,7 @@ def make_html(channels, chosen, state, now, alerts):
         logos = {}
     horizon = now + DAYS * 86400
     own = sorted([c for c in channels if not FAVORITES or c["id"] in FAVORITES], key=lambda c: c["name"].lower())
-    cards, bad = [], 0
+    cards, bad, data = [], 0, {}
     for n, c in enumerate(own, 1):
         sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
         progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
@@ -695,7 +695,10 @@ def make_html(channels, chosen, state, now, alerts):
         logo = f'<img src="{E(logos[c["id"]])}" alt="">' if logos.get(c["id"]) else ""
         most = (f"<span class='tm'>{_bp(cur[0]):%H:%M}–{_bp(cur[1]):%H:%M}</span> {E(html.unescape(cur[2]))}") if cur else ""
         gyak = {24: "naponta", 48: "2 naponta", 72: "3 naponta"}.get(refresh_h(c["id"]), "")
-        cards.append(f'<tr class="{cls}"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
+        # a lapozható műsorhoz: nap, kezdés, vége, cím, leírás (a már kész adatból, nem a musor.tv-ről)
+        data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
+                         html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
+        cards.append(f'<tr class="{cls} ch" data-n="{n}" title="Kattints a műsorért"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
                      f'<td class="till">{eddig}</td><td class="now">{most}</td>'
                      f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
     good = not alerts
@@ -721,6 +724,12 @@ def make_html(channels, chosen, state, now, alerts):
     if good and bad:
         banner += (f"<p class='al' style='color:#e3b341'>{bad} csatornán most kevés a műsor - valószínűleg a musor.tv-n "
                    "sincs még több; a rendszer magától újra megnézi. Ha napokig így marad, szólj.</p>")
+    days = []
+    for i in range(DAYS + 1):
+        d = _bp(now + i * 86400)
+        lab = "Ma" if i == 0 else "Holnap" if i == 1 else f"{d.month:02d}.{d.day:02d}. ({_NAP_R[d.weekday()]})"
+        days.append([f"{d:%Y-%m-%d}", lab])
+    js_data = json.dumps({"d": data, "days": days}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f"""<!doctype html><html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>EPG állapot</title><style>
@@ -740,6 +749,13 @@ tr.bad td{{background:#2a1c1e}}
 .upd{{font-size:13px;color:#888;white-space:nowrap}} .no{{color:#888;text-align:right;width:28px}}
 .lt{{font-size:12px;color:#999;font-weight:400;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .tm{{color:#7cc4ff;font-weight:600}}
+tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
+.pg td{{background:#181b21!important;padding:10px 16px}}
+.tabs button{{background:#2a2f38;color:#ddd;border:0;border-radius:8px;padding:6px 12px;margin:0 6px 8px 0;cursor:pointer;font-size:14px}}
+.tabs button.on{{background:#2f6feb;color:#fff}}
+.pl div.it{{padding:5px 0;border-bottom:1px solid #262a31}} .pl .t{{color:#7cc4ff;font-weight:600;display:inline-block;width:105px}}
+.pl .ti{{font-weight:600}} .pl .ds{{color:#aaa;font-size:13px;margin:2px 0 0 105px}} .pl .cur{{background:#1d3a24;border-radius:6px}}
+.pl .end{{color:#e3b341;margin-top:8px}}
 .hist{{max-width:1100px;margin:8px auto;background:#1e2127;border-radius:10px;padding:10px 14px}}
 .hist summary{{cursor:pointer;font-size:16px}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
@@ -748,7 +764,26 @@ tr.bad td{{background:#2a1c1e}}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 legalább 1 napnyi műsor előre · 🟨 12–24 óra · 🟥 12 óránál kevesebb (ilyenkor magától újra lekéri)<br>
+Kattints egy csatornára: lenyílik a teljes műsora napokra bontva (a legfrissebb EPG-ből).<br>
 Az IPTVEditor naponta egyszer tölti le az EPG-t, ezért a tévén pár óra késés lehet.</div>
+<script>
+const D={js_data};
+function esc(s){{return s.replace(/[&<>"]/g,c=>({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}}[c]));}}
+function show(n,day,box){{
+  const L=(D.d[n]||[]).filter(p=>p[0]===day);
+  let h='<div class="tabs">'+D.days.map(d=>'<button class="'+(d[0]===day?'on':'')+'" data-day="'+d[0]+'">'+d[1]+'</button>').join('')+'</div><div class="pl">';
+  h+=L.length?L.map(p=>'<div class="it'+(p[5]?' cur':'')+'"><span class="t">'+p[1]+'–'+p[2]+'</span><span class="ti">'+esc(p[3])+'</span>'+(p[4]?'<div class="ds">'+esc(p[4])+'</div>':'')+'</div>').join(''):'<div class="end">Erre a napra még nincs műsor az EPG-ben.</div>';
+  const all=D.d[n]||[]; if(all.length&&L.length&&all[all.length-1]===L[L.length-1]) h+='<div class="end">▲ Eddig tart az EPG ennél a csatornánál.</div>';
+  box.innerHTML=h+'</div>';
+  box.querySelectorAll('button').forEach(b=>b.onclick=e=>{{e.stopPropagation();show(n,b.dataset.day,box);}});
+}}
+document.querySelectorAll('tr.ch').forEach(tr=>tr.onclick=()=>{{
+  const nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('pg')){{nx.remove();tr.classList.remove('open');return;}}
+  const r=document.createElement('tr');r.className='pg';const td=document.createElement('td');td.colSpan=7;r.appendChild(td);
+  tr.after(r);tr.classList.add('open');show(tr.dataset.n,D.days[0][0],td);
+}});
+</script>
 </body></html>
 """
 
