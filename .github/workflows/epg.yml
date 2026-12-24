@@ -32,18 +32,31 @@ jobs:
           python-version: "3.12"
 
       - name: EPG generalas
+        id: gen
         env:
           EPG_TOKEN: ${{ secrets.EPG_TOKEN }}
         run: |
           if [ -z "$EPG_TOKEN" ]; then echo "HIBA: hianyzik az EPG_TOKEN secret"; exit 1; fi
           BASE="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
-          python epg.py --out "public/$EPG_TOKEN" --state-url "$BASE/$EPG_TOKEN/state.json.gz"
+          rc=0; python epg.py --out "public/$EPG_TOKEN" --state-url "$BASE/$EPG_TOKEN/state.json.gz" || rc=$?
+          if [ "$rc" = "75" ]; then
+            echo "::notice::A GitHub épp akadozott, ez a futás kimaradt. A kint lévő EPG változatlan, a következő futás újra próbálja."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            # ha reggel 7-kor is ez a helyzet, jelezzen (naponta egyszer), hogy tartós gond ne maradjon észrevétlen
+            if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%H)" = "06" ]; then
+              echo "::error::Az EPG állapota nem tölthető le a GitHubról (a kint lévő EPG még megvan) - ha holnap is jön, szólj Claude-nak."
+              exit 1
+            fi
+            exit 0
+          fi
+          [ "$rc" = "0" ] || exit "$rc"
           printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
           printf '<!doctype html><meta name="robots" content="noindex"><title>.</title>\n' > public/index.html
           touch public/.nojekyll
 
       # Csillagok + másolatok (fork) száma: ha nőtt az előző időzített futás óta -> a végén e-mail
       - name: Csillagok figyelese
+        if: steps.gen.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           EPG_TOKEN: ${{ secrets.EPG_TOKEN }}
@@ -61,12 +74,14 @@ jobs:
           if [ -n "$KEEP" ]; then echo "$KEEP" > "public/$EPG_TOKEN/stars.txt"; fi
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gen.outputs.skip != 'true'
         with:
           path: public
 
       # A GitHub néha 1-2 mp-ig még nem látja a frissen feltöltött csomagot -> ilyenkor fél perc múlva még egyszer próbálja.
       # Csak ha a második próba is hibás, akkor lesz piros a futás (és jön e-mail).
       - id: deploy
+        if: steps.gen.outputs.skip != 'true'
         uses: actions/deploy-pages@v4
         continue-on-error: true
 
@@ -119,7 +134,7 @@ jobs:
       # Riasztás: ha baj van (pl. a musor.tv átalakult), a futás pirosra vált -> a GitHub e-mailt küld.
       # Naponta csak egyszer (07:07 körül magyar idő szerint), hogy ne legyen spam. Az EPG ettől még kint van!
       - name: Riasztas ha baj van
-        if: github.event_name == 'schedule' || hashFiles('TESZT_RIASZTAS') != ''
+        if: steps.gen.outputs.skip != 'true' && (github.event_name == 'schedule' || hashFiles('TESZT_RIASZTAS') != '')
         run: |
           cat public/*/health.txt
           if [ -f TESZT_RIASZTAS ]; then

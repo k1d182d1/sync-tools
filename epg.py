@@ -19,6 +19,7 @@ import gzip
 import html
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -298,11 +299,22 @@ STATE_VERSION = 2   # emelni kell, ha a feldolgozás változik -> minden forrás
 def load_state(state_file, state_url):
     raw = None
     if state_url:
-        try:
-            raw = http_get(state_url, tries=2)
-            print(f"Állapot betöltve: {state_url}")
-        except Exception as e:  # noqa: BLE001
-            print(f"Nincs korábbi állapot ({e}) -> teljes letöltés")
+        for i in range(4):
+            try:
+                raw = http_get(state_url, tries=2)
+                print(f"Állapot betöltve: {state_url}")
+                break
+            except Exception as e:  # noqa: BLE001
+                if "404" in str(e) and os.environ.get("EPG_FRESH_START") == "1":  # csak szándékos újrakezdésnél
+                    print(f"Nincs korábbi állapot ({e}) -> teljes letöltés (EPG_FRESH_START=1)")
+                    break
+                print(f"Az állapot most nem tölthető le ({e}), újrapróba...")
+                time.sleep(15 * (i + 1))
+        else:
+            # A GitHub épp akadozik: ilyenkor NEM indulunk üresről (az félkész EPG-t és sok lekérést okozna).
+            # Kihagyjuk ezt a futást, a kint lévő EPG változatlan marad; a következő futás újra próbálja.
+            print("SKIP: az állapot nem elérhető -> ez a futás kimarad, a kint lévő EPG változatlan")
+            sys.exit(75)
     elif state_file and state_file.exists():
         raw = state_file.read_bytes()
         print(f"Állapot betöltve: {state_file}")
