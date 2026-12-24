@@ -757,9 +757,20 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 .pl .ti{{font-weight:600}} .pl .ds{{color:#aaa;font-size:13px;margin:2px 0 0 105px}} .pl .cur{{background:#1d3a24;border-radius:6px}}
 .pl .end{{color:#e3b341;margin-top:8px}}
 .hist{{max-width:1100px;margin:8px auto;background:#1e2127;border-radius:10px;padding:10px 14px}}
-.hist summary{{cursor:pointer;font-size:16px}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
+.hist summary{{cursor:pointer;font-size:16px}} .guide ul{{margin:8px 0 2px;padding-left:20px;line-height:1.55}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
 {banner}
+<details class="hist guide"><summary>❓ <b>Mit látok itt? – rövid útmutató</b> <span class='lt'>(kattints)</span></summary>
+<ul>
+<li><b>✅ MŰKÖDIK</b> fent: minden rendben, a rendszer magától fut. Ha helyette <b>❌ GOND VAN</b> áll, szólj Claude-nak (e-mailt is kapsz).</li>
+<li><b>Az oldal óránként frissül magától.</b> Bármikor megnyitod, mindig a legújabbat látod.</li>
+<li><b>Legutóbbi / Előző frissítés:</b> ekkor hozott új műsort a rendszer. Rákattintva látod csatornánként: <i>előtte meddig volt → most meddig van</i>. Ha a „most” későbbi, a frissítés rendben továbbvitte a műsort.</li>
+<li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta).</li>
+<li><b>Színes csík bal oldalt:</b> 🟩 rendben (legalább 1 napnyi műsor előre) · 🟨 kevés · 🟥 nagyon kevés – ilyenkor a rendszer magától újra lekéri.</li>
+<li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
+<li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
+<li>Ez az oldal <b>csak a te GitHubodról</b> jön, a musor.tv-t nem terheli, akárhányszor nyitod meg.</li>
+</ul></details>
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
