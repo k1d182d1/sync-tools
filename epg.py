@@ -7,7 +7,7 @@ Minden futáskor (pl. 30 percenként):
   - a musor.tv adatait folyamatosan, kíméletesen frissíti (néhány tucat csatorna futásonként),
   - csatornánként ellenőrzi, hogy van-e érvényes műsor most és a következő órákra,
   - ha a musor.tv épp nem elérhető, a már letöltött műsort tartja meg, és később újrapróbálja,
-  - kiírja: epg.xml.gz, epg.xml, report.txt, info.txt, status.json, state.json.gz
+  - kiírja: epg.xml.gz, epg.xml, report.txt, info.html, status.json, state.json.gz
 
 Csak a Python standard könyvtárát használja.
 
@@ -452,10 +452,7 @@ def fetch_each(todo, src, fn, state, now, note):
             progs = fn(c[src], now)
             if not progs:
                 raise RuntimeError("üres oldal / nincs műsor")
-            old = max(sl.get("progs") or [[0, 0, ""]], key=lambda p: p[1])
             store(sl, progs, now)
-            new = max(progs, key=lambda p: p[1])
-            state.setdefault("_round", []).append([c["name"], old[1], old[2], new[1], new[2]])
             ok += 1
             in_row = 0
         except RateLimited as e:
@@ -631,7 +628,7 @@ def auto_update_channels(base, state, now, note, force=False):
             len(res["renamed"]), len(res["moved"]), len(res["added"]), len(res["missing"])))
 
 
-# ----------------------------------------------------------------- egyszerű magyar összefoglaló (info.txt)
+# ----------------------------------------------------------------- egyszerű magyar összefoglaló (info.html)
 _NAPOK = ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"]
 _NAP_R = ["h", "k", "sze", "cs", "p", "szo", "v"]
 
@@ -655,31 +652,59 @@ def _eddig(ts):
     return f"{d.month:02d}.{d.day:02d}. ({_NAP_R[d.weekday()]}) {d:%H:%M}"
 
 
-def make_info(state, now, alerts):
-    """Egyszerű magyar összefoglaló: a legutóbbi két musor.tv-frissítés, csatornánként előtte/most."""
+def make_html(channels, chosen, state, now, alerts):
+    """Áttekinthető állapotoldal: zöld/piros lámpa + a saját csatornák kártyán, logóval."""
+    from html import escape as E
+    try:
+        logos = json.loads((ROOT / "data" / "logos.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        logos = {}
+    horizon = now + DAYS * 86400
+    own = sorted([c for c in channels if not FAVORITES or c["id"] in FAVORITES], key=lambda c: c["name"].lower())
+    cards, bad = [], 0
+    for c in own:
+        sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
+        progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
+        cur = next((p for p in progs if p[0] <= now < p[1]), None)
+        ahead_h = (max(p[1] for p in progs) - now) / 3600 if progs else 0
+        cls = "ok" if ahead_h >= 48 else "warn" if ahead_h >= 24 else "bad"
+        bad += cls == "bad"
+        eddig = f"{_eddig(min(max(p[1] for p in progs), horizon))}-ig" if progs else "nincs műsor"
+        logo = f'<img src="{E(logos[c["id"]])}" alt="">' if logos.get(c["id"]) else ""
+        most = E(html.unescape(cur[2])) if cur else ""
+        cards.append(f'<tr class="{cls}"><td class="dot"></td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
+                     f'<td class="till">{eddig}</td><td class="now">{most}</td>'
+                     f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}</td></tr>')
+    good = not alerts and bad == 0
     g = _bp(now)
-    L = ["HUN EPG - LEGUTÓBBI FRISSÍTÉSEK",
-         "=" * 70,
-         f"EPG fájl elkészült:  {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M}",
-         f"Állapot:             {'RENDBEN - működik' if not alerts else 'GOND VAN - szólj Claude-nak'}",
-         *[f"  {a}" for a in alerts],
-         "",
-         "A rendszer kb. 3 óránként egy-egy adag csatornát frissít a musor.tv-ről.",
-         "Ha a 'most' későbbi, mint az 'előtte', akkor a frissítés rendben továbbvitte a műsort.",
-         "(Az IPTVEditor naponta egyszer tölti le, ezért a tévén pár óra késés lehet.)",
-         ""]
-    for i, h in enumerate(state.get("history", [])):
-        L += [f"{'LEGUTÓBBI' if i == 0 else 'ELŐZŐ'} FRISSÍTÉS: {_mikor(h['t'], now)}   "
-              f"({len(h['items'])} csatorna frissült" + (f", {h['fail']} hiba)" if h.get("fail") else ")"),
-              "-" * 70]
-        for name, pe, pt, ne, nt in sorted(h["items"], key=lambda x: x[0].lower()):
-            elotte = f"{_eddig(pe)}-ig ({html.unescape(pt)[:38]})" if pe else "(nem volt adat)"
-            L += [f"  {name[:20]:<20} előtte: {elotte}",
-                  f"  {'':<20} most:   {_eddig(ne)}-ig ({html.unescape(nt)[:38]})"]
-        L.append("")
-    if not state.get("history"):
-        L.append("Még nincs rögzített frissítés - a következő musor.tv-körben jelenik meg.")
-    return "\n".join(L) + "\n"
+    banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
+              "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
+              + "".join(f"<p class='al'>{E(a)}</p>" for a in alerts))
+    return f"""<!doctype html><html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>EPG állapot</title><style>
+body{{background:#14161a;color:#e8e8e8;font-family:Segoe UI,Arial,sans-serif;margin:0;padding:20px}}
+.banner{{font-size:38px;font-weight:700;text-align:center;padding:18px;border-radius:14px;margin:0 auto 6px;max-width:700px}}
+.banner.ok{{background:#1f5f2f}} .banner.bad{{background:#7a1f1f}} .al{{text-align:center;color:#ffb4b4}}
+.sub{{text-align:center;color:#aaa;margin:6px 0 22px}}
+table{{border-collapse:collapse;margin:0 auto;width:100%;max-width:1100px}}
+th{{text-align:left;color:#999;font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid #333}}
+td{{padding:6px 8px;border-bottom:1px solid #24272d;vertical-align:middle}}
+tr:hover td{{background:#1c1f25}}
+.dot{{width:6px;padding:0}} tr.ok .dot{{background:#2ea043}} tr.warn .dot{{background:#d29922}} tr.bad .dot{{background:#f85149}}
+tr.bad td{{background:#2a1c1e}}
+.logo{{width:90px;text-align:center}} .logo img{{max-height:30px;max-width:80px;vertical-align:middle}}
+.nm{{font-weight:700;white-space:nowrap}} .till{{white-space:nowrap;font-weight:600}}
+.now{{color:#bbb;font-size:14px;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.upd{{font-size:13px;color:#888;white-space:nowrap}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
+</style></head><body>
+{banner}
+<div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
+<table><tr><th></th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
+<div class="leg">🟩 legalább 2 napnyi műsor előre · 🟨 1–2 nap · 🟥 kevesebb mint 1 nap<br>
+Az IPTVEditor naponta egyszer tölti le az EPG-t, ezért a tévén pár óra késés lehet.</div>
+</body></html>
+"""
 
 
 # ----------------------------------------------------------------- kimenet
@@ -802,7 +827,7 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
     (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
     (out_dir / "health.txt").write_text(("\n".join(alerts) if alerts else "OK") + "\n", encoding="utf-8")
-    (out_dir / "info.txt").write_text(make_info(state, now, alerts), encoding="utf-8-sig")
+    (out_dir / "info.html").write_text(make_html(channels, chosen, state, now, alerts), encoding="utf-8")
     return count, bad, per_src
 
 
@@ -851,9 +876,7 @@ def run(args):
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
-    rnd = state.pop("_round", [])
-    if rnd or fail:  # az info.txt-hez: a legutóbbi két tényleges frissítés
-        state["history"] = ([{"t": now, "items": rnd, "fail": fail}] + state.get("history", []))[:2]
+    state.pop("history", None)
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
 
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
