@@ -470,7 +470,10 @@ def fetch_each(todo, src, fn, state, now, note):
             progs = fn(c[src], now)
             if not progs:
                 raise RuntimeError("üres oldal / nincs műsor")
+            old = max(sl.get("progs") or [[0, 0, ""]], key=lambda p: p[1])
             store(sl, progs, now)
+            new = max(progs, key=lambda p: p[1])
+            state.setdefault("_round", []).append([c["id"], c["name"], old[1], old[2], new[1], new[2]])
             ok += 1
             in_row = 0
         except RateLimited as e:
@@ -696,6 +699,21 @@ def make_html(channels, chosen, state, now, alerts):
                      f'<td class="till">{eddig}</td><td class="now">{most}</td>'
                      f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
     good = not alerts
+    hist_html = []
+    for i, h in enumerate(state.get("history", [])):
+        items = h.get("items", [])
+        fwd = sum(1 for it in items if it[4] >= it[2])
+        okk = "✅" if items and fwd == len(items) and not h.get("fail") else "⚠️"
+        rows = "".join(
+            f"<tr><td class='nm'>{E(it[1])}</td><td>{(_eddig(it[2]) + '-ig') if it[2] else '-'}"
+            f"<div class='lt'>{E(html.unescape(it[3]))}</div></td><td class='arr'>→</td>"
+            f"<td><b>{_eddig(it[4])}-ig</b><div class='lt'>{E(html.unescape(it[5]))}</div></td></tr>"
+            for it in sorted(items, key=lambda x: x[1].lower()))
+        hist_html.append(
+            f"<details class='hist'><summary>{okk} <b>{'Legutóbbi' if i == 0 else 'Előző'} frissítés: {_mikor(h['t'], now)}</b>"
+            f" – {len(items)} csatorna, ebből {fwd} vitte tovább a műsort"
+            + (f", {h['fail']} hiba" if h.get("fail") else "") + " <span class='lt'>(kattints a részletekért)</span></summary>"
+            f"<table><tr><th>Csatorna</th><th>Előtte</th><th></th><th>Most</th></tr>{rows}</table></details>")
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
@@ -721,9 +739,12 @@ tr.bad td{{background:#2a1c1e}}
 .now{{color:#bbb;font-size:14px;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .upd{{font-size:13px;color:#888;white-space:nowrap}} .no{{color:#888;text-align:right;width:28px}}
 .lt{{font-size:12px;color:#999;font-weight:400;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.tm{{color:#7cc4ff;font-weight:600}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
+.tm{{color:#7cc4ff;font-weight:600}}
+.hist{{max-width:1100px;margin:8px auto;background:#1e2127;border-radius:10px;padding:10px 14px}}
+.hist summary{{cursor:pointer;font-size:16px}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
 {banner}
+{''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 legalább 1 napnyi műsor előre · 🟨 12–24 óra · 🟥 12 óránál kevesebb (ilyenkor magától újra lekéri)<br>
@@ -901,7 +922,9 @@ def run(args):
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
-    state.pop("history", None)
+    rnd = state.pop("_round", [])
+    if rnd or fail:  # az info.html-hez: a legutóbbi két tényleges musor.tv-frissítés
+        state["history"] = ([{"t": now, "items": rnd, "fail": fail}] + state.get("history", []))[:2]
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
 
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
