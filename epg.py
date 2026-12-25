@@ -744,7 +744,12 @@ def make_html(channels, chosen, state, now, alerts):
     except Exception:  # noqa: BLE001
         logos = {}
     horizon = now + DAYS * 86400
-    own = sorted([c for c in channels if not FAVORITES or c["id"] in FAVORITES], key=lambda c: c["name"].lower())
+    try:
+        page = set(json.loads((ROOT / "data" / "kedvencek.json").read_text(encoding="utf-8")).get("oldalon", []))
+    except Exception:  # noqa: BLE001
+        page = set()
+    show = (lambda c: c["id"] in page) if page else (lambda c: not FAVORITES or c["id"] in FAVORITES)
+    own = sorted([c for c in channels if show(c)], key=lambda c: c["name"].lower())
     cards, bad, data = [], 0, {}
     for n, c in enumerate(own, 1):
         sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
