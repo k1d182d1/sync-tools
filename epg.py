@@ -397,10 +397,23 @@ def load_slow():
 SLOW = load_slow()
 
 
+def load_prio1():
+    """Prio 1 csatornák (kedvencek.json "prio1"): mindig elöl, naponta. Ha van ilyen lista, a többi saját csatorna 2 naponta frissül."""
+    try:
+        return set(json.loads((ROOT / "data" / "kedvencek.json").read_text(encoding="utf-8")).get("prio1", []))
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+PRIO1 = load_prio1()
+
+
 def refresh_h(cid):
-    """Hány óránként frissüljön egy csatorna: saját 24, saját-de-ritkábban 48, többi 72."""
+    """Hány óránként frissüljön egy csatorna: prio 1 24, többi saját 48, többi 72."""
     if FAVORITES and cid not in FAVORITES:
         return OTHER_REFRESH_H
+    if PRIO1:
+        return PRIMARY_REFRESH_H if cid in PRIO1 else SLOW_REFRESH_H
     return SLOW_REFRESH_H if cid in SLOW else PRIMARY_REFRESH_H
 
 FILM_RE = re.compile(r"film|sorozat", re.I)
@@ -444,12 +457,16 @@ def enrich_descriptions(channels, state, now, note):
         k = title_key(p[6])
         return k not in filled and empty.get(k, 0) >= 2
 
-    fav_urls = set()
+    fav_urls, prio_urls = set(), set()
     for c in channels:
         if c["id"] in FAVORITES:
-            fav_urls.update(p[6] for p in state["channels"].get(c["id"], {}).get("musortv", {}).get("progs", []) if len(p) > 6 and p[6])
+            urls = {p[6] for p in state["channels"].get(c["id"], {}).get("musortv", {}).get("progs", []) if len(p) > 6 and p[6]}
+            fav_urls |= urls
+            if c["id"] in PRIO1:
+                prio_urls |= urls
     want = [p for p in want if not hopeless(p)]
-    want.sort(key=lambda p: (p[6] not in fav_urls, not FILM_RE.search(p[4]), p[0]))  # saját csatornák, filmek, sorozatok előre
+    # prio 1, aztán a többi saját csatorna, ezen belül filmek, sorozatok előre
+    want.sort(key=lambda p: (p[6] not in prio_urls, p[6] not in fav_urls, not FILM_RE.search(p[4]), p[0]))
     done = fails = in_row = 0
     for p in want:
         if done >= MAX_DETAIL_PER_RUN or in_row >= MAX_FAILS_IN_ROW:
@@ -741,6 +758,8 @@ def make_html(channels, chosen, state, now, alerts):
         logo = f'<img src="{E(logos[c["id"]])}" alt="">' if logos.get(c["id"]) else ""
         most = (f"<span class='tm'>{_bp(cur[0]):%H:%M}–{_bp(cur[1]):%H:%M}</span> {E(html.unescape(cur[2]))}") if cur else ""
         gyak = {24: "naponta", 48: "2 naponta", 72: "3 naponta"}.get(refresh_h(c["id"]), "")
+        if c["id"] in PRIO1:
+            gyak = "⭐ prio 1 · " + gyak
         # a lapozható műsorhoz: nap, kezdés, vége, cím, leírás (a már kész adatból, nem a musor.tv-ről)
         data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
                          html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
@@ -812,7 +831,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>✅ MŰKÖDIK</b> fent: minden rendben, a rendszer magától fut. Ha helyette <b>❌ GOND VAN</b> áll, szólj Claude-nak (e-mailt is kapsz).</li>
 <li><b>Az oldal óránként frissül magától.</b> Bármikor megnyitod, mindig a legújabbat látod.</li>
 <li><b>Legutóbbi / Előző frissítés:</b> ekkor hozott új műsort a rendszer. Rákattintva látod csatornánként: <i>előtte meddig volt → most meddig van</i>. Ha a „most” későbbi, a frissítés rendben továbbvitte a műsort.</li>
-<li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta).</li>
+<li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta). A ⭐ prio 1 csatornák mindig elsőként frissülnek, leírással együtt.</li>
 <li><b>Színes csík bal oldalt:</b> 🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb – ritka, többnyire a musor.tv-n sincs még több · 🟥 12 óránál kevesebb – a rendszer magától újra lekéri.</li>
 <li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
 <li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
@@ -1014,7 +1033,7 @@ def run(args):
         if needs_fetch(sl, now, refresh_h(c["id"])):
             todo.append(c)
     # legrégebbi elöl; a legutóbb hibás csatornák a végén, hogy ne tartsák fel a többit
-    todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), bool(FAVORITES) and c["id"] not in FAVORITES,
+    todo.sort(key=lambda c: (bool(slot(state, c["id"], "musortv")["error"]), c["id"] not in PRIO1, bool(FAVORITES) and c["id"] not in FAVORITES,
                              slot(state, c["id"], "musortv")["fetched"]))  # saját csatornák előre
     limit = None if args.full else MAX_PRIMARY_PER_RUN
     todo = todo[:limit]
