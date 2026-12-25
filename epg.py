@@ -538,6 +538,14 @@ def apply_auto(base, auto, now=None):
     return sorted(out, key=lambda c: c["name"].lower())
 
 
+def load_skipped():
+    """A felhasználó által kivett csatornák (data/kihagyott.json) - ezeket az automatikus lista nem veszi vissza."""
+    try:
+        return json.loads((ROOT / "data" / "kihagyott.json").read_text(encoding="utf-8"))["csatornak"]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def auto_update_channels(base, state, now, note, force=False):
     """Naponta: a musor.tv csatornalistáját összeveti a miénkkel, és biztonságos esetben automatikusan javít."""
     last = state.get("list_check") or {}
@@ -644,7 +652,7 @@ def auto_update_channels(base, state, now, note, force=False):
     for src in SOURCES:
         if src not in live or not healthy[src]:
             continue
-        used = {c[src] for c in channels if c.get(src)}
+        used = {c[src] for c in channels if c.get(src)} | {c.get(src) for c in load_skipped()}
         for cid, name in live[src].items():
             if cid in used or f"{abbr[src]}:{cid}" in EXCLUDE or ADULT_RE.search(name) or RADIO_RE.search(name):
                 continue

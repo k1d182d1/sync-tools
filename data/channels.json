@@ -1,15 +1,5 @@
 [
  {
-  "id": "360tunebox.hunepg",
-  "name": "360 TuneBox",
-  "musortv": "360TUNEBOX"
- },
- {
-  "id": "7tv.hunepg",
-  "name": "7.TV",
-  "musortv": "7TV"
- },
- {
   "id": "amc.hunepg",
   "name": "AMC",
   "musortv": "AMC"
@@ -18,11 +8,6 @@
   "id": "animalplanet.hunepg",
   "name": "Animal Planet",
   "musortv": "ANIMAL"
- },
- {
-  "id": "apostoltv.hunepg",
-  "name": "Apostol TV",
-  "musortv": "APOSTOL_TV"
  },
  {
   "id": "arena4.hunepg",
@@ -40,11 +25,6 @@
   "musortv": "ATV_EXTRA"
  },
  {
-  "id": "automotorsporttv.hunepg",
-  "name": "Auto Motor Sport TV",
-  "musortv": "AUTO_MOTOR_SPORT"
- },
- {
   "id": "axn.hunepg",
   "name": "AXN",
   "musortv": "AXN"
@@ -53,16 +33,6 @@
   "id": "axncrime.hunepg",
   "name": "AXN Crime",
   "musortv": "AXN_CRIME"
- },
- {
-  "id": "babytv.hunepg",
-  "name": "Baby TV (English)",
-  "musortv": "BABYTV"
- },
- {
-  "id": "balatontelevizio.hunepg",
-  "name": "Balaton Televízió",
-  "musortv": "BALATON_TV"
  },
  {
   "id": "bbcearth.hunepg",
@@ -75,26 +45,6 @@
   "musortv": "BBCWORLD"
  },
  {
-  "id": "budapesttvhd.hunepg",
-  "name": "Budapest TV HD",
-  "musortv": "BUDAPEST_TV"
- },
- {
-  "id": "canal+action.hunepg",
-  "name": "Canal+ Action",
-  "musortv": "CANAL_PLUS_ACTION"
- },
- {
-  "id": "cartoonnetwork.hunepg",
-  "name": "Cartoon Network",
-  "musortv": "CARTOON"
- },
- {
-  "id": "cartoonito.hunepg",
-  "name": "Cartoonito",
-  "musortv": "CARTOONITO"
- },
- {
   "id": "cinemax.hunepg",
   "name": "Cinemax",
   "musortv": "CINEMAX"
@@ -105,59 +55,14 @@
   "musortv": "CINEMAX2"
  },
  {
-  "id": "cnbc.hunepg",
-  "name": "CNBC",
-  "musortv": "CNBC"
- },
- {
-  "id": "cnn.hunepg",
-  "name": "CNN (English)",
-  "musortv": "CNN"
- },
- {
   "id": "cool.hunepg",
   "name": "Cool",
   "musortv": "COOL"
  },
  {
-  "id": "d1tv.hunepg",
-  "name": "D1 TV",
-  "musortv": "D1TV"
- },
- {
-  "id": "davincitv.hunepg",
-  "name": "Da Vinci TV",
-  "musortv": "DAVINCI"
- },
- {
-  "id": "debrecentv.hunepg",
-  "name": "Debrecen TV",
-  "musortv": "DEBRECEN_TV"
- },
- {
-  "id": "dikhtv.hunepg",
-  "name": "Dikh TV (HD)",
-  "musortv": "DIKH_TV"
- },
- {
   "id": "discoverychannel.hunepg",
   "name": "Discovery Channel",
   "musortv": "DISCOVERY"
- },
- {
-  "id": "disneychannel.hunepg",
-  "name": "Disney Channel",
-  "musortv": "DISNEY"
- },
- {
-  "id": "docubox.hunepg",
-  "name": "Docubox (HD)",
-  "musortv": "DOCUBOX_EN"
- },
- {
-  "id": "ducktv.hunepg",
-  "name": "Duck TV",
-  "musortv": "DUCKHD"
  },
  {
   "id": "dunatelevizio.hunepg",
@@ -170,31 +75,6 @@
   "musortv": "DUNAWORLD"
  },
  {
-  "id": "eentertainment.hunepg",
-  "name": "E! Entertainment (HD)",
-  "musortv": "E_ENTERTAINMENT"
- },
- {
-  "id": "elsokerulettvhd.hunepg",
-  "name": "Első Kerület TV HD",
-  "musortv": "ELSO_KERULET_TV"
- },
- {
-  "id": "englishclubtv.hunepg",
-  "name": "English Club TV",
-  "musortv": "ENGLISH_CLUB_TV"
- },
- {
-  "id": "erdelytv.hunepg",
-  "name": "Erdély TV",
-  "musortv": "ERDELY_TV"
- },
- {
-  "id": "euronews.hunepg",
-  "name": "Euronews",
-  "musortv": "EURONEWS"
- },
- {
   "id": "eurosport1.hunepg",
   "name": "Eurosport 1",
   "musortv": "EUROSPORT"
@@ -205,44 +85,9 @@
   "musortv": "EUROSPORT2"
  },
  {
-  "id": "eurosport4k.hunepg",
-  "name": "Eurosport 4K",
-  "musortv": "EUROSPORT4K"
- },
- {
-  "id": "ewtn.hunepg",
-  "name": "EWTN",
-  "musortv": "BONUM"
- },
- {
-  "id": "extremesports.hunepg",
-  "name": "Extreme Sports",
-  "musortv": "EXTREMESP"
- },
- {
-  "id": "fashiontv.hunepg",
-  "name": "Fashion TV",
-  "musortv": "FASHIONTV"
- },
- {
-  "id": "fashiontvhd.hunepg",
-  "name": "Fashion TV HD",
-  "musortv": "FTVHD"
- },
- {
-  "id": "fehervartv.hunepg",
-  "name": "Fehérvár TV",
-  "musortv": "FEHERVAR_TV"
- },
- {
   "id": "fem3.hunepg",
   "name": "FEM3",
   "musortv": "FEM3"
- },
- {
-  "id": "fightboxhd.hunepg",
-  "name": "Fightbox HD",
-  "musortv": "FIGHTBOX_EN"
  },
  {
   "id": "filmmania.hunepg",
@@ -270,11 +115,6 @@
   "musortv": "FILMBOX_PLUS_EMOTION"
  },
  {
-  "id": "filmbox+festival.hunepg",
-  "name": "Filmbox+ Festival",
-  "musortv": "FILMBOX_PLUS_FESTIVAL"
- },
- {
   "id": "filmbox+loveandcrime.hunepg",
   "name": "FILMBOX+ love&crime",
   "musortv": "FILMBOX_PLUS_LOVE_CRIME"
@@ -295,39 +135,9 @@
   "musortv": "FILMCAFE"
  },
  {
-  "id": "fishingandhunting.hunepg",
-  "name": "Fishing & Hunting",
-  "musortv": "FISHING_HUNTING"
- },
- {
-  "id": "fithd.hunepg",
-  "name": "Fit HD",
-  "musortv": "FIT_HD"
- },
- {
-  "id": "foodnetwork.hunepg",
-  "name": "Food Network",
-  "musortv": "FOODNETWORK"
- },
- {
-  "id": "funboxultrahd4k.hunepg",
-  "name": "Funbox UltraHD 4K",
-  "musortv": "FUNBOX_UHD"
- },
- {
   "id": "galaxy4.hunepg",
   "name": "Galaxy4",
   "musortv": "GALAXY"
- },
- {
-  "id": "gametoon.hunepg",
-  "name": "Gametoon (HD)",
-  "musortv": "GAMETOON"
- },
- {
-  "id": "gyongyositv.hunepg",
-  "name": "Gyöngyösi TV",
-  "musortv": "GYONGYOS_TV"
  },
  {
   "id": "hbo.hunepg",
@@ -343,16 +153,6 @@
   "id": "hbo3.hunepg",
   "name": "HBO 3",
   "musortv": "HBO3"
- },
- {
-  "id": "hegyvidektv.hunepg",
-  "name": "Hegyvidék TV",
-  "musortv": "HEGYVIDEK_TV"
- },
- {
-  "id": "hetitv.hunepg",
-  "name": "Heti TV",
-  "musortv": "HETI_TV"
  },
  {
   "id": "hgtv.hunepg",
@@ -375,44 +175,9 @@
   "musortv": "ID"
  },
  {
-  "id": "izauratv.hunepg",
-  "name": "Izaura TV",
-  "musortv": "IZAURA_TV"
- },
- {
-  "id": "jazztv.hunepg",
-  "name": "Jazz TV (HD)",
-  "musortv": "JAZZ_TV"
- },
- {
-  "id": "jimjam.hunepg",
-  "name": "JimJam",
-  "musortv": "JIMJAM"
- },
- {
-  "id": "jockytv.hunepg",
-  "name": "Jocky TV",
-  "musortv": "JOCKYTV"
- },
- {
-  "id": "kapostv.hunepg",
-  "name": "Kapos TV",
-  "musortv": "KAPOS_TV"
- },
- {
-  "id": "kolyokklub.hunepg",
-  "name": "Kölyök Klub",
-  "musortv": "KOLYOK_KLUB"
- },
- {
   "id": "lifetv.hunepg",
   "name": "LifeTv",
   "musortv": "LIFE_TV"
- },
- {
-  "id": "lovenature.hunepg",
-  "name": "Love Nature (HD / 4K)",
-  "musortv": "LOVE_NATURE"
  },
  {
   "id": "m1.hunepg",
@@ -423,11 +188,6 @@
   "id": "m2petofitv.hunepg",
   "name": "m2 / Petőfi TV",
   "musortv": "M2"
- },
- {
-  "id": "m3online.hunepg",
-  "name": "M3 (online)",
-  "musortv": "M3"
  },
  {
   "id": "m4sport.hunepg",
@@ -460,26 +220,6 @@
   "musortv": "MAX4"
  },
  {
-  "id": "mezzo.hunepg",
-  "name": "Mezzo",
-  "musortv": "MEZZO"
- },
- {
-  "id": "mezzolivehd.hunepg",
-  "name": "Mezzo Live HD",
-  "musortv": "MEZZOHD"
- },
- {
-  "id": "minimax.hunepg",
-  "name": "Minimax",
-  "musortv": "MINIMAX"
- },
- {
-  "id": "motorvision.hunepg",
-  "name": "Motorvision (HD)",
-  "musortv": "MOTORVISION"
- },
- {
   "id": "moziklub.hunepg",
   "name": "Mozi Klub",
   "musortv": "MOZI_KLUB"
@@ -495,21 +235,6 @@
   "musortv": "MOZIVERZUM"
  },
  {
-  "id": "mtv.hunepg",
-  "name": "MTV",
-  "musortv": "MTVHU"
- },
- {
-  "id": "musicmix.hunepg",
-  "name": "Musicmix",
-  "musortv": "MUSICMIX"
- },
- {
-  "id": "muzsikatv.hunepg",
-  "name": "Muzsika TV",
-  "musortv": "MUZSIKATV"
- },
- {
   "id": "nationalgeographic.hunepg",
   "name": "National Geographic",
   "musortv": "NATGEO"
@@ -518,46 +243,6 @@
   "id": "nationalgeographicwild.hunepg",
   "name": "National Geographic Wild",
   "musortv": "NATGEOWILD"
- },
- {
-  "id": "nauticalchannel.hunepg",
-  "name": "Nautical Channel (HD)",
-  "musortv": "NAUTICAL_CHANNEL"
- },
- {
-  "id": "neshamatv.hunepg",
-  "name": "Neshama TV",
-  "musortv": "NESHAMA_TV"
- },
- {
-  "id": "nickjr.hunepg",
-  "name": "Nick Jr.",
-  "musortv": "NICKJR"
- },
- {
-  "id": "nickelodeon.hunepg",
-  "name": "Nickelodeon",
-  "musortv": "NICKELODEON"
- },
- {
-  "id": "nicktoons.hunepg",
-  "name": "Nicktoons",
-  "musortv": "NICKTOONS"
- },
- {
-  "id": "ozonetv.hunepg",
-  "name": "OzoneTv",
-  "musortv": "OZONE_TV"
- },
- {
-  "id": "pannontvvajdasag.hunepg",
-  "name": "Pannon TV (Vajdaság)",
-  "musortv": "PANNON_TV"
- },
- {
-  "id": "paxtv.hunepg",
-  "name": "PAX Tv",
-  "musortv": "PAX"
  },
  {
   "id": "prime.hunepg",
@@ -590,26 +275,6 @@
   "musortv": "RTL_OTTHON"
  },
  {
-  "id": "skynews.hunepg",
-  "name": "Sky News (English)",
-  "musortv": "SKYNEWS"
- },
- {
-  "id": "slagertv.hunepg",
-  "name": "Sláger TV",
-  "musortv": "SLAGERTV"
- },
- {
-  "id": "sorozatklub.hunepg",
-  "name": "Sorozat Klub",
-  "musortv": "SOROZAT_KLUB"
- },
- {
-  "id": "sorozat+.hunepg",
-  "name": "Sorozat+",
-  "musortv": "SOROZAT"
- },
- {
   "id": "spektrum.hunepg",
   "name": "Spektrum",
   "musortv": "SPEKTRUM"
@@ -618,11 +283,6 @@
   "id": "spektrumhome.hunepg",
   "name": "Spektrum Home",
   "musortv": "SPEKTRUMHOME"
- },
- {
-  "id": "spektrumhome+mindigtv.hunepg",
-  "name": "Spektrum Home+ (MinDig TV)",
-  "musortv": "SPEKTRUMHOME_PLUSZ"
  },
  {
   "id": "sport1.hunepg",
@@ -645,21 +305,6 @@
   "musortv": "SPILER2_TV"
  },
  {
-  "id": "stingraycmusic.hunepg",
-  "name": "Stingray C Music",
-  "musortv": "CMUSIC"
- },
- {
-  "id": "stingrayclassicahd.hunepg",
-  "name": "Stingray Classica HD",
-  "musortv": "CLASSICA"
- },
- {
-  "id": "stingrayiconcertshd.hunepg",
-  "name": "Stingray iConcerts HD",
-  "musortv": "ICONCERTS"
- },
- {
   "id": "story4.hunepg",
   "name": "STORY4",
   "musortv": "STORY4"
@@ -670,29 +315,9 @@
   "musortv": "SUPERTV2"
  },
  {
-  "id": "szegedtelevizio.hunepg",
-  "name": "Szeged Televízió",
-  "musortv": "SZEGED_TV"
- },
- {
   "id": "tlc.hunepg",
   "name": "TLC",
   "musortv": "TLC"
- },
- {
-  "id": "totaldancetv.hunepg",
-  "name": "Total Dance TV (HD)",
-  "musortv": "TOTALDANCE_TV"
- },
- {
-  "id": "tracesportstarshd.hunepg",
-  "name": "Trace Sport Stars HD",
-  "musortv": "TRACESPORTS"
- },
- {
-  "id": "traceurban.hunepg",
-  "name": "Trace Urban (HD)",
-  "musortv": "TRACEURBAN"
  },
  {
   "id": "travelchannel.hunepg",
@@ -705,19 +330,9 @@
   "musortv": "TRAVELXP"
  },
  {
-  "id": "travelxp4k.hunepg",
-  "name": "Travel XP 4K",
-  "musortv": "TRAVELXP_4K"
- },
- {
   "id": "tvpaprika.hunepg",
   "name": "TV Paprika",
   "musortv": "PAPRIKA"
- },
- {
-  "id": "tv1000russiankino.hunepg",
-  "name": "TV1000 Russian Kino",
-  "musortv": "RUSSKOE_KINO"
  },
  {
   "id": "tv2.hunepg",
@@ -730,24 +345,9 @@
   "musortv": "TV2_COMEDY"
  },
  {
-  "id": "tv2kids.hunepg",
-  "name": "TV2 Kids",
-  "musortv": "TV2_KIDS"
- },
- {
-  "id": "tv2sef.hunepg",
-  "name": "TV2 Séf",
-  "musortv": "TV2_SEF"
- },
- {
   "id": "tv4.hunepg",
   "name": "TV4",
   "musortv": "TV4"
- },
- {
-  "id": "veszpremtvhd.hunepg",
-  "name": "Veszprém TV HD",
-  "musortv": "VESZPREM_TV"
  },
  {
   "id": "viasatepicdrama.hunepg",
@@ -783,20 +383,5 @@
   "id": "viasat6.hunepg",
   "name": "VIASAT6",
   "musortv": "VIASAT6"
- },
- {
-  "id": "vasarhelyitelevizio.hunepg",
-  "name": "Vásárhelyi Televízió",
-  "musortv": "VASARHELYI_TV"
- },
- {
-  "id": "zalaegerszegitv.hunepg",
-  "name": "Zalaegerszegi TV",
-  "musortv": "ZEG_TV"
- },
- {
-  "id": "zenebutik.hunepg",
-  "name": "Zenebutik",
-  "musortv": "ZENEBUTIK"
  }
 ]
