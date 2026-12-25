@@ -764,7 +764,7 @@ def make_html(channels, chosen, state, now, alerts):
         data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
                          html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
         cards.append(f'<tr class="{cls} ch" data-n="{n}" title="Kattints a műsorért"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
-                     f'<td class="till">{eddig}</td><td class="now">{most}</td>'
+                     f'<td class="now">{most}</td><td class="till">{eddig}</td>'
                      f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
     good = not alerts
     hist_html = []
@@ -839,7 +839,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 </ul></details>
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
-<table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Műsor eddig</th><th>Most megy</th><th>Frissült</th></tr>{''.join(cards)}</table>
+<table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Most megy</th><th>Műsor eddig</th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb: ritka, többnyire a musor.tv-n sincs még több ·
 🟥 12 óránál kevesebb: a rendszer magától újra lekéri<br>
 Kattints egy csatornára: lenyílik a teljes műsora napokra bontva (a legfrissebb EPG-ből).<br>
