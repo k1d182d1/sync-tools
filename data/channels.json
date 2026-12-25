@@ -710,11 +710,6 @@
   "musortv": "TRAVELXP_4K"
  },
  {
-  "id": "tveger.hunepg",
-  "name": "TV Eger",
-  "musortv": "TV_EGER"
- },
- {
   "id": "tvpaprika.hunepg",
   "name": "TV Paprika",
   "musortv": "PAPRIKA"
@@ -803,10 +798,5 @@
   "id": "zenebutik.hunepg",
   "name": "Zenebutik",
   "musortv": "ZENEBUTIK"
- },
- {
-  "id": "ujbudatv.hunepg",
-  "name": "Újbuda TV",
-  "musortv": "UJBUDA_TV"
  }
 ]

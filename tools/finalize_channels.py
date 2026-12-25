@@ -6,7 +6,7 @@ SUFFIX = ".hunepg"  # egyedi végződés: a sima ".hu" ütközött az IPTVEditor
 
 # Kihagyva: rádiók, duplikátum
 EXCLUDE = set("""
-M:MR1 M:MR2 M:MR3 M:MR4 M:MR_SPORT_RADIO M:CSUKAS_RADIO M:DANKO_RADIO M:SZAKCSI_RADIO M:DUCKTV
+M:MR1 M:MR2 M:MR3 M:MR4 M:MR_SPORT_RADIO M:CSUKAS_RADIO M:DANKO_RADIO M:SZAKCSI_RADIO M:DUCKTV M:TV_EGER M:UJBUDA_TV
 """.split())
 
 

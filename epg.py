@@ -356,10 +356,20 @@ def store(sl, progs, now, err=""):
     sl["progs"] = [p for p in progs if p[1] > now - KEEP_PAST_H * 3600]
 
 
+DEAD_RETRY_H = 24           # műsor nélküli (üres) csatornát ennyi óránként nézünk csak meg
+
+
+def is_dead(sl):
+    """Sosem volt még műsora, és a musor.tv üres oldalt ad -> nem hiba, csak üres csatorna."""
+    return not sl.get("fetched") and "üres oldal" in (sl.get("error") or "")
+
+
 def needs_fetch(sl, now, refresh_h):
     """Kell-e most lekérni ezt a forrást ehhez a csatornához?"""
     if sl["tried"] and now - sl["tried"] < RETRY_MIN * 60:
         return False                        # nemrég próbáltuk, ne terheljük
+    if is_dead(sl) and now - sl["tried"] < DEAD_RETRY_H * 3600:
+        return False                        # sosem volt műsora (pl. TV Éger) -> elég naponta egyszer ránézni
     if sl["error"] or not sl["fetched"]:
         return True                         # hiba volt / nincs adat -> újrapróbálás (visszaállás)
     limit = refresh_h if is_valid(sl["progs"], now) else INVALID_REFRESH_H
@@ -1002,10 +1012,12 @@ def run(args):
     todo = todo[:limit]
     ok, fail = fetch_each(todo, "musortv", fetch_musortv, state, now, note)
     rnd = state.pop("_round", [])
-    if rnd or fail:  # az info.html-hez: a legutóbbi két tényleges musor.tv-frissítés
-        errs = [slot(state, c["id"], "musortv")["error"] for c in todo
-                if slot(state, c["id"], "musortv").get("tried") == now and slot(state, c["id"], "musortv")["error"]]
-        state["history"] = ([{"t": now, "items": rnd, "fail": fail, "err": (errs[0] if errs else "")[:200]}]
+    # az info.html-hez: a legutóbbi két tényleges musor.tv-frissítés (az üres, műsor nélküli csatornák nem számítanak hibának)
+    errs = [slot(state, c["id"], "musortv")["error"] for c in todo
+            if slot(state, c["id"], "musortv").get("tried") == now and slot(state, c["id"], "musortv")["error"]
+            and not is_dead(slot(state, c["id"], "musortv"))]
+    if rnd or errs:
+        state["history"] = ([{"t": now, "items": rnd, "fail": len(errs), "err": (errs[0] if errs else "")[:200]}]
                             + state.get("history", []))[:2]
     note(f"musor.tv: {ok} frissítve, {fail} hiba (sorban: {len(todo)})")
 
