@@ -137,7 +137,7 @@ def load_robots(state, now, note, host="musor.tv"):
             r["rules"] = parse_robots(http_get(f"https://{host}/robots.txt").decode("utf-8", errors="replace"))
             r["fetched"] = now
             note(f"{host}: házirend (robots.txt) beolvasva, {len(r['rules'])} szabály")
-        except RuntimeError as e:
+        except Exception as e:  # noqa: BLE001
             if "404" in str(e) or "410" in str(e):  # nincs házirend -> minden szabad
                 r["rules"], r["fetched"] = [], now
             else:
@@ -555,6 +555,16 @@ def apply_auto(base, auto, now=None):
     return sorted(out, key=lambda c: c["name"].lower())
 
 
+CHANGES_KEEP_DAYS = 30      # ennyi napig mutatja az info oldal a csatorna-változásokat
+
+
+def log_change(state, now, kind, text):
+    """Csatorna-változás feljegyzése az info oldalhoz (pl. átnevezés, új, eltűnt)."""
+    ch = [x for x in state.get("changes", []) if now - x["t"] < CHANGES_KEEP_DAYS * 86400]
+    ch.insert(0, {"t": now, "k": kind, "x": text})
+    state["changes"] = ch[:40]
+
+
 def load_skipped():
     """A felhasználó által kivett csatornák (data/kihagyott.json) - ezeket az automatikus lista nem veszi vissza."""
     try:
@@ -678,19 +688,28 @@ def auto_update_channels(base, state, now, note, force=False):
                 continue  # már megvan más néven/forrásban
             row = new_rows.setdefault(key, {"name": name, "musortv": None})
             row[src] = cid
+    # új csatornát NEM veszünk fel magától: csak jelezzük az info oldalon, a felhasználó dönt
     if len(new_rows) > MAX_AUTO_NEW:
-        res["skipped"].append(f"{len(new_rows)} új csatorna egyszerre - gyanús, nem vettem fel: " + ", ".join(r["name"] for r in new_rows.values()))
+        res["skipped"].append(f"{len(new_rows)} új csatorna egyszerre - gyanús (lehet, hogy az oldal alakult át)")
     else:
-        ids = {c["id"] for c in channels}
-        for row in new_rows.values():
-            cid = slug(row["name"])
-            while cid + SUFFIX in ids:
-                cid += "2"
-            ids.add(cid + SUFFIX)
-            auto["added"].append({"id": cid + SUFFIX, **row})
-            res["added"].append(f"{row['name']} ({cid}{SUFFIX})")
+        waiting = auto.setdefault("new", {})
+        for key in [k for k in waiting if k not in new_rows]:
+            log_change(state, now, "gone", f"Az új csatorna eltűnt a musor.tv-ről: {waiting.pop(key)['name']}")
+        for key, row in new_rows.items():
+            if key not in waiting:
+                waiting[key] = {**row, "first": now}
+                log_change(state, now, "new", f"Új csatorna jelent meg: {row['name']}")
+                res["added"].append(row["name"])
 
     if live:
+        for t in res["renamed"]:
+            log_change(state, now, "rename", f"Átnevezték: {t.replace(' -> ', ' → ')} (az EPG magától átállt)")
+        for t in res["moved"]:
+            log_change(state, now, "move", f"Új címre került a musor.tv-n: {t.split(':')[0]} (az EPG magától átállt)")
+        before = set(last.get("missing", []))
+        for t in res["missing"]:
+            if t not in before:
+                log_change(state, now, "missing", f"Eltűnt a musor.tv-ről: {t.split(' (')[0]}")
         state["list_check"] = res
         note("csatornalista: átnevezve {}, új cím {}, új csatorna {}, hiányzik {}".format(
             len(res["renamed"]), len(res["moved"]), len(res["added"]), len(res["missing"])))
@@ -788,6 +807,21 @@ def make_html(channels, chosen, state, now, alerts):
             + (f", {h['fail']} hiba" if h.get("fail") else "") + " <span class='lt'>(kattints a részletekért)</span></summary>"
             + (f"<p class='al' style='color:#e3b341;text-align:left'>{_hiba_magyarul(h.get('err', ''))}</p>" if h.get("fail") else "")
             + f"<table><tr><th>Csatorna</th><th>Előtte</th><th></th><th>Most</th></tr>{rows}</table></details>")
+    # csatorna-változások (naponta nézi a musor.tv csatornalistáját)
+    ico = {"new": "🆕", "rename": "🔄", "move": "🔄", "missing": "❌", "gone": "➖"}
+    recent = [x for x in state.get("changes", []) if now - x["t"] < CHANGES_KEEP_DAYS * 86400]
+    waiting = list((state.get("auto") or {}).get("new", {}).values())
+    checked = (state.get("list_check") or {}).get("time", 0)
+    chk = f"utoljára ellenőrizve: {_mikor(checked, now)}" if checked else "még nem volt ellenőrzés"
+    if recent or waiting:
+        li = "".join(f"<li>🆕 <b>{E(w['name'])}</b> – új csatorna, még nincs az EPG-ben. Kell? Szólj Claude-nak.</li>" for w in waiting)
+        li += "".join(f"<li>{ico.get(x['k'], '•')} {_mikor(x['t'], now)}: {E(x['x'])}</li>" for x in recent)
+        changes_html = (f"<details class='hist chg' open><summary>📢 <b>Csatorna-változások</b> "
+                        f"<span class='lt'>({chk}; az elmúlt {CHANGES_KEEP_DAYS} nap)</span></summary><ul>{li}</ul></details>")
+    else:
+        changes_html = (f"<details class='hist'><summary>📢 <b>Csatorna-változások: nincs</b> <span class='lt'>({chk})</span></summary>"
+                        "<p class='lt' style='white-space:normal;max-width:none'>A rendszer naponta megnézi a musor.tv csatornalistáját. "
+                        "Ha egy csatornát átneveznek, új jelenik meg vagy eltűnik, itt sárgán megjelenik.</p></details>")
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
@@ -828,6 +862,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 .pl .ti{{font-weight:600}} .pl .ds{{color:#aaa;font-size:13px;margin:2px 0 0 105px}} .pl .cur{{background:#1d3a24;border-radius:6px}}
 .pl .end{{color:#e3b341;margin-top:8px}}
 .hist{{max-width:1100px;margin:8px auto;background:#1e2127;border-radius:10px;padding:10px 14px}}
+.chg{{background:#3a3214;border:1px solid #8a7420}} .chg ul{{margin:8px 0 2px;padding-left:20px;line-height:1.6}}
 .hist summary{{cursor:pointer;font-size:16px}} .guide ul{{margin:8px 0 2px;padding-left:20px;line-height:1.55}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
 {banner}
@@ -839,9 +874,11 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta). A ⭐ prio 1 csatornák mindig elsőként frissülnek, leírással együtt.</li>
 <li><b>Színes csík bal oldalt:</b> 🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb – ritka, többnyire a musor.tv-n sincs még több · 🟥 12 óránál kevesebb – a rendszer magától újra lekéri.</li>
 <li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
+<li><b>📢 Csatorna-változások:</b> ha a musor.tv-n egy csatornát átneveznek, új jön vagy eltűnik, itt sárgán megjelenik. Átnevezésnél az EPG magától átáll. Új csatorna csak akkor kerül be, ha szólsz.</li>
 <li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
 <li>Ez az oldal <b>csak a te GitHubodról</b> jön, a musor.tv-t nem terheli, akárhányszor nyitod meg.</li>
 </ul></details>
+{changes_html}
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Most megy</th><th>Műsor eddig</th><th>Frissült</th></tr>{''.join(cards)}</table>
