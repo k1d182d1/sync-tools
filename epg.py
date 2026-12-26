@@ -812,7 +812,7 @@ def make_html(channels, chosen, state, now, alerts):
         # a lapozható műsorhoz: nap, kezdés, vége, cím, leírás (a már kész adatból, nem a musor.tv-ről)
         data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
                          html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
-        cards.append(f'<tr class="{cls} ch" data-n="{n}" title="Kattints a műsorért"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
+        cards.append(f'<tr class="{cls} ch" data-n="{n}" data-end="{last[1] if last else 0}" title="Kattints a műsorért"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
                      f'<td class="now">{most}</td><td class="till">{eddig}</td>'
                      f'<td class="upd">{_mikor(sl.get("fetched", 0), now)}<div class="lt">{gyak}</div></td></tr>')
     good = not alerts
@@ -890,7 +890,7 @@ body{{background:#14161a;color:#e8e8e8;font-family:Segoe UI,Arial,sans-serif;mar
 .banner.ok{{background:#1f5f2f}} .banner.bad{{background:#7a1f1f}} .al{{text-align:center;color:#ffb4b4}}
 .sub{{text-align:center;color:#aaa;margin:6px 0 22px}}
 table{{border-collapse:collapse;margin:0 auto;width:100%;max-width:1100px}}
-th{{text-align:left;color:#999;font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid #333}}
+#srt{{cursor:pointer;color:#7cc4ff;white-space:nowrap}} th{{text-align:left;color:#999;font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid #333}}
 td{{padding:6px 8px;border-bottom:1px solid #24272d;vertical-align:middle}}
 tr:hover td{{background:#1c1f25}}
 .dot{{width:6px;padding:0}} tr.ok .dot{{background:#2ea043}} tr.warn .dot{{background:#d29922}} tr.bad .dot{{background:#f85149}}
@@ -921,6 +921,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>Legutóbbi / Előző frissítés:</b> ekkor hozott új műsort a rendszer. Rákattintva látod csatornánként: <i>előtte meddig volt → most meddig van</i>. Ha a „most” későbbi, a frissítés rendben továbbvitte a műsort.</li>
 <li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta). A ⭐ prio 1 csatornák mindig elsőként frissülnek, leírással együtt.</li>
 <li><b>Színes csík bal oldalt:</b> 🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb – ritka, többnyire a musor.tv-n sincs még több · 🟥 12 óránál kevesebb – a rendszer magától újra lekéri.</li>
+<li><b>Rendezés:</b> a „Műsor eddig” fejlécre kattintva: eredeti sorrend → legkevesebb műsor elöl → legtöbb műsor elöl.</li>
 <li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
 <li><b>📢 Csatorna-változások:</b> ha a musor.tv-n egy csatornát átneveznek, új jön vagy eltűnik, itt sárgán megjelenik. Átnevezésnél az EPG magától átáll. Új csatorna csak akkor kerül be, ha szólsz.</li>
 <li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
@@ -930,7 +931,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 {changes_html}
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
-<table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Most megy</th><th>Műsor eddig</th><th>Frissült</th></tr>{''.join(cards)}</table>
+<table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Most megy</th><th id="srt" title="Kattints: eredeti sorrend / legkevesebb elöl / legtöbb elöl">Műsor eddig <span id="srtl">⇅</span></th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb: ritka, többnyire a musor.tv-n sincs még több ·
 🟥 12 óránál kevesebb: a rendszer magától újra lekéri<br>
 Kattints egy csatornára: lenyílik a teljes műsora napokra bontva (a legfrissebb EPG-ből).<br>
@@ -946,6 +947,17 @@ function show(n,day,box){{
   box.innerHTML=h+'</div>';
   box.querySelectorAll('button').forEach(b=>b.onclick=e=>{{e.stopPropagation();show(n,b.dataset.day,box);}});
 }}
+let mode=0;const tb=document.querySelector('tr.ch').parentNode;const orig=[...document.querySelectorAll('tr.ch')];
+const th=document.getElementById('srt');
+th.onclick=()=>{{
+  mode=(mode+1)%3;
+  document.querySelectorAll('tr.pg').forEach(r=>r.remove());document.querySelectorAll('tr.open').forEach(r=>r.classList.remove('open'));
+  const rows=[...orig];
+  if(mode===1) rows.sort((a,b)=>a.dataset.end-b.dataset.end);
+  if(mode===2) rows.sort((a,b)=>b.dataset.end-a.dataset.end);
+  rows.forEach(r=>tb.appendChild(r));
+  document.getElementById('srtl').textContent=['⇅','▲ legkevesebb elöl','▼ legtöbb elöl'][mode];
+}};
 document.querySelectorAll('tr.ch').forEach(tr=>tr.onclick=()=>{{
   const nx=tr.nextElementSibling;
   if(nx&&nx.classList.contains('pg')){{nx.remove();tr.classList.remove('open');return;}}
