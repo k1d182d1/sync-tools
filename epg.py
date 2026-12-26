@@ -593,6 +593,7 @@ def auto_update_channels(base, state, now, note, force=False):
             live[src] = {k: html.unescape(v) for k, v in fn().items()}
         except Exception as e:  # noqa: BLE001
             note(f"csatornalista-ellenőrzés: {SOURCE_NAMES[src]} nem elérhető ({e})")
+            state["_lc_fail"] = True
     auto = state.setdefault("auto", {"remap": {}, "rename": {}, "added": []})
     auto.setdefault("reid", {})
     channels = apply_auto(base, auto, now)
@@ -755,6 +756,27 @@ def _hiba_magyarul(err):
             "Ha egy napnál tovább tart, e-mailt kapsz.")
 
 
+def _next_round(state, now):
+    """Mikor kérdezi legközelebb a musor.tv-t: a pihenő után a következő ütemezett futás (:07 / :37)."""
+    t = max(now, state.get("last_musor", 0) + MIN_GAP_MIN * 60)
+    d = _bp(t)
+    m = next((x for x in (7, 37) if x >= d.minute + (1 if d.second else 0)), None)
+    d = d.replace(minute=m, second=0, microsecond=0) if m is not None else (d.replace(minute=7, second=0, microsecond=0) + timedelta(hours=1))
+    return int(d.timestamp()) - bp_offset(t) * 3600
+
+
+def _round_at(due, first):
+    """Az első (kb. 3 óránkénti) kör, ami már a csatorna esedékessége után van."""
+    return first if due <= first else first + -(-(due - first) // 10800) * 10800
+
+
+def _kb(ts, now):
+    """kb. ma 17:37 / kb. holnap 01:07 / kb. 12.29. 03:07"""
+    d, n = _bp(ts), _bp(now)
+    day = "ma" if d.date() == n.date() else "holnap" if (d.date() - n.date()).days == 1 else f"{d:%m.%d.}"
+    return f"kb. {day} {d:%H:%M}"
+
+
 def make_html(channels, chosen, state, now, alerts):
     """Áttekinthető állapotoldal: zöld/piros lámpa + a saját csatornák listában, logóval."""
     from html import escape as E
@@ -770,6 +792,7 @@ def make_html(channels, chosen, state, now, alerts):
     show = (lambda c: c["id"] in page) if page else (lambda c: not FAVORITES or c["id"] in FAVORITES)
     own = sorted([c for c in channels if show(c)], key=lambda c: c["name"].lower())
     cards, bad, data = [], 0, {}
+    next_round = _next_round(state, now)
     for n, c in enumerate(own, 1):
         sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
         progs = sorted((p for p in sl.get("progs", []) if p[0] < horizon), key=lambda p: p[0])
@@ -784,6 +807,8 @@ def make_html(channels, chosen, state, now, alerts):
         gyak = {24: "naponta", 48: "2 naponta", 72: "3 naponta"}.get(refresh_h(c["id"]), "")
         if c["id"] in PRIO1:
             gyak = "⭐ prio 1 · " + gyak
+        due = _round_at(sl.get("fetched", 0) + refresh_h(c["id"]) * 3600, next_round)
+        gyak += f"<br>következő: {_kb(due, now)}"
         # a lapozható műsorhoz: nap, kezdés, vége, cím, leírás (a már kész adatból, nem a musor.tv-ről)
         data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
                          html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
@@ -822,6 +847,28 @@ def make_html(channels, chosen, state, now, alerts):
         changes_html = (f"<details class='hist'><summary>📢 <b>Csatorna-változások: nincs</b> <span class='lt'>({chk})</span></summary>"
                         "<p class='lt' style='white-space:normal;max-width:none'>A rendszer naponta megnézi a musor.tv csatornalistáját. "
                         "Ha egy csatornát átneveznek, új jelenik meg vagy eltűnik, itt sárgán megjelenik.</p></details>")
+    ct = state.get("contact") or {}
+    if ct:
+        last_c = (f"✅ {_mikor(ct['t'], now)} – rendben válaszolt" if ct.get("ok") else
+                  f"⚠️ {_mikor(ct['t'], now)} – nem válaszolt időben (nem a mi hibánk, a következő kör újra próbálja)")
+    else:
+        last_c = "még nincs adat"
+    soon = sorted((_round_at(state["channels"].get(c["id"], {}).get("musortv", {}).get("fetched", 0)
+                             + refresh_h(c["id"]) * 3600, next_round), c["name"]) for c in own)
+    groups = {}
+    for t, nm in soon:
+        k = _kb(t, now)
+        if len(groups) < 4 or k in groups:
+            groups.setdefault(k, []).append(nm)
+    plan = "".join(f"<li><b>{k}</b>: {len(v)} csatorna – {E(', '.join(v[:12]))}{' …' if len(v) > 12 else ''}</li>" for k, v in groups.items())
+    sched_html = (f"<details class='hist'><summary>🕒 <b>Frissítési rend – következő kör: {_kb(next_round, now)}</b> "
+                  "<span class='lt'>(kattints)</span></summary><ul class='sch'>"
+                  f"<li><b>Utolsó kapcsolat a musor.tv-vel:</b> {last_c}</li>"
+                  f"<li><b>Következő kör:</b> {_kb(next_round, now)} (a musor.tv-t legfeljebb kb. 3 óránként kérdezzük; a GitHub néha 10–30 percet késik)</li>"
+                  "<li><b>Gyakoriság:</b> ⭐ prio 1 naponta · a többi saját csatornád 2 naponta · extra csatornák 3 naponta · "
+                  "csatornalista-ellenőrzés naponta</li>"
+                  f"<li><b>Mikor jön új műsor a listád csatornáira:</b><ul>{plan}</ul></li>"
+                  "<li><b>A tévén</b> (TiviMate) az IPTVEditor napi egyszeri letöltése után látszik.</li></ul></details>")
     g = _bp(now)
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
@@ -863,6 +910,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 .pl .end{{color:#e3b341;margin-top:8px}}
 .hist{{max-width:1100px;margin:8px auto;background:#1e2127;border-radius:10px;padding:10px 14px}}
 .chg{{background:#3a3214;border:1px solid #8a7420}} .chg ul{{margin:8px 0 2px;padding-left:20px;line-height:1.6}}
+.sch{{margin:8px 0 2px;padding-left:20px;line-height:1.6}} .sch ul{{padding-left:18px}}
 .hist summary{{cursor:pointer;font-size:16px}} .guide ul{{margin:8px 0 2px;padding-left:20px;line-height:1.55}} .hist table{{margin-top:8px}} .arr{{color:#7cc4ff;font-size:18px}} .leg{{text-align:center;color:#999;font-size:13px;margin-top:22px}}
 </style></head><body>
 {banner}
@@ -878,6 +926,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>A tévén</b> (TiviMate) pár órával régebbi állapot is lehet, mert az IPTVEditor naponta egyszer tölti le az EPG-t. Ez normális.</li>
 <li>Ez az oldal <b>csak a te GitHubodról</b> jön, a musor.tv-t nem terheli, akárhányszor nyitod meg.</li>
 </ul></details>
+{sched_html}
 {changes_html}
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
@@ -1092,6 +1141,8 @@ def run(args):
 
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
     enrich_descriptions(channels, state, now, note)
+    if not rest and not args.only:   # az info oldalhoz: sikerült-e most beszélni a musor.tv-vel
+        state["contact"] = {"t": now, "ok": "musor.tv" not in _blocked and not state.pop("_lc_fail", False)}
 
     # 2) mely csatornákhoz van műsor
     chosen = {}
