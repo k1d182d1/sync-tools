@@ -41,6 +41,7 @@ MAX_FAILS_IN_ROW = 4        # ennyi egymás utáni hiba után az adott forrást 
 MAX_PRIMARY_PER_RUN = 26    # musor.tv csatornaoldal-lekérések max. száma egy futásban
 MUSOR_BUDGET = 20           # musor.tv összes lekérés (csatorna + adatlap) max. egy futásban - kímélet!
 MAX_NO_ANSWER = 2           # ennyi válasz nélküli kérés után a musor.tv-t ebben a futásban békén hagyjuk
+REFUSED_PAUSE_H = 12        # ha a musor.tv elutasít (403/429), ennyi óráig nem kérdezzük
 MIN_GAP_MIN = 170            # két futás között legalább ennyi percig nem kérdezzük a musor.tv-t
 REQUEST_DELAY = 0.8         # másodperc két lekérés között ugyanarra az oldalra
 HOST_DELAY = {"musor.tv": 2.5}  # a musor.tv-t lassabban kérdezzük
@@ -77,6 +78,7 @@ def xmltv_time(ts):
 # ----------------------------------------------------------------- HTTP
 _last_hit = {}
 _blocked = set()      # ebben a futásban lassítást kért oldalak (429) -> nem kérdezzük tovább
+_refused = set()      # ebben a futásban 403/429-et adott oldalak -> utána hosszabb pihenő
 _resting = set()      # szándékos pihenő (kímélet) -> most nem kérdezzük, ez nem hiba
 _no_answer = {}       # egymás utáni válasz nélküli kérések oldalanként
 _count = {}           # lekérések száma oldalanként ebben a futásban
@@ -182,6 +184,7 @@ def http_get(url, tries=2):
             err = e
             if e.code in (403, 429):  # elutasít / lassítást kér -> ebben a futásban békén hagyjuk
                 _blocked.add(host)
+                _refused.add(host)
                 _last_hit[host] = time.time()
                 raise RateLimited(f"{host}: HTTP {e.code}, az oldal most nem enged be") from e
             if e.code in (404, 410):
@@ -594,6 +597,8 @@ def auto_update_channels(base, state, now, note, force=False):
         except Exception as e:  # noqa: BLE001
             note(f"csatornalista-ellenőrzés: {SOURCE_NAMES[src]} nem elérhető ({e})")
             state["_lc_fail"] = True
+            if "403" in str(e) or "429" in str(e):
+                _refused.add("musor.tv")
     auto = state.setdefault("auto", {"remap": {}, "rename": {}, "added": []})
     auto.setdefault("reid", {})
     channels = apply_auto(base, auto, now)
@@ -758,7 +763,7 @@ def _hiba_magyarul(err):
 
 def _next_round(state, now):
     """Mikor kérdezi legközelebb a musor.tv-t: a pihenő után a következő ütemezett futás (:07 / :37)."""
-    t = max(now, state.get("last_musor", 0) + MIN_GAP_MIN * 60)
+    t = max(now, state.get("last_musor", 0) + MIN_GAP_MIN * 60, state.get("pause_until", 0))
     d = _bp(t)
     m = next((x for x in (7, 37) if x >= d.minute + (1 if d.second else 0)), None)
     d = d.replace(minute=m, second=0, microsecond=0) if m is not None else (d.replace(minute=7, second=0, microsecond=0) + timedelta(hours=1))
@@ -850,6 +855,7 @@ def make_html(channels, chosen, state, now, alerts):
     ct = state.get("contact") or {}
     if ct:
         last_c = (f"✅ {_mikor(ct['t'], now)} – rendben válaszolt" if ct.get("ok") else
+                  f"⚠️ {_mikor(ct['t'], now)} – nem engedett be (403), ezért 12 órát pihenünk – a műsor addig is megvan" if ct.get("refused") else
                   f"⚠️ {_mikor(ct['t'], now)} – nem válaszolt időben (nem a mi hibánk, a következő kör újra próbálja)")
     else:
         last_c = "még nincs adat"
@@ -1112,6 +1118,9 @@ def run(args):
 
     # kímélet: ha nemrég már kérdeztük a musor.tv-t (pl. feltöltés miatti plusz futás), most csak újraírjuk a fájlt
     rest = not args.full and not args.check_channels and now - state.get("last_musor", 0) < MIN_GAP_MIN * 60
+    if not args.full and now < state.get("pause_until", 0):
+        rest = True
+        note("musor.tv: a legutóbbi elutasítás (403) után pihenünk - ez szándékos, nem hiba")
     if rest:
         _resting.add("musor.tv")
         note(f"musor.tv: {MIN_GAP_MIN} percen belül már kérdeztük, most kihagyjuk (kímélet)")
@@ -1154,7 +1163,11 @@ def run(args):
     # 1b) hiányzó hosszú leírások pótlása a musor.tv adatlapjairól (gyorsítótárral)
     enrich_descriptions(channels, state, now, note)
     if not rest and not args.only:   # az info oldalhoz: sikerült-e most beszélni a musor.tv-vel
-        state["contact"] = {"t": now, "ok": "musor.tv" not in _blocked and not state.pop("_lc_fail", False)}
+        state["contact"] = {"t": now, "ok": "musor.tv" not in _blocked and not state.pop("_lc_fail", False),
+                            "refused": "musor.tv" in _refused}
+    if "musor.tv" in _refused:       # elutasított (403/429) -> hosszabb pihenő, hogy biztosan ne zavarjuk
+        state["pause_until"] = now + REFUSED_PAUSE_H * 3600
+        note(f"musor.tv elutasított (403/429) -> {REFUSED_PAUSE_H} óráig nem kérdezzük")
 
     # 2) mely csatornákhoz van műsor
     chosen = {}
