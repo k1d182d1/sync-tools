@@ -796,7 +796,7 @@ def make_html(channels, chosen, state, now, alerts):
         page = set()
     show = (lambda c: c["id"] in page) if page else (lambda c: not FAVORITES or c["id"] in FAVORITES)
     own = sorted([c for c in channels if show(c)], key=lambda c: c["name"].lower())
-    cards, bad, data = [], 0, {}
+    cards, bad, data, names = [], 0, {}, {}
     next_round = _next_round(state, now)
     for n, c in enumerate(own, 1):
         sl = state["channels"].get(c["id"], {}).get(chosen.get(c["id"]) or "musortv", {})
@@ -815,6 +815,7 @@ def make_html(channels, chosen, state, now, alerts):
         due = _round_at(sl.get("fetched", 0) + refresh_h(c["id"]) * 3600, next_round)
         gyak += f"<br>következő: {_kb(due, now)}"
         # a lapozható műsorhoz: nap, kezdés, vége, cím, leírás (a már kész adatból, nem a musor.tv-ről)
+        names[str(n)] = c["name"]
         data[str(n)] = [[f"{_bp(p[0]):%Y-%m-%d}", f"{_bp(p[0]):%H:%M}", f"{_bp(p[1]):%H:%M}", html.unescape(p[2]),
                          html.unescape(p[4])[:400], int(p[0] <= now < p[1])] for p in progs if p[1] > now - 6 * 3600]
         cards.append(f'<tr class="{cls} ch" data-n="{n}" data-end="{last[1] if last else 0}" title="Kattints a műsorért"><td class="dot"></td><td class="no">{n}.</td><td class="logo">{logo}</td><td class="nm">{E(c["name"])}</td>'
@@ -887,7 +888,7 @@ def make_html(channels, chosen, state, now, alerts):
         d = _bp(now + i * 86400)
         lab = "Ma" if i == 0 else "Holnap" if i == 1 else f"{d.month:02d}.{d.day:02d}. ({_NAP_R[d.weekday()]})"
         days.append([f"{d:%Y-%m-%d}", lab])
-    js_data = json.dumps({"d": data, "days": days}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    js_data = json.dumps({"d": data, "days": days, "n": names}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f"""<!doctype html><html lang="hu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>EPG állapot</title><style>
@@ -896,6 +897,9 @@ body{{background:#14161a;color:#e8e8e8;font-family:Segoe UI,Arial,sans-serif;mar
 .banner.ok{{background:#1f5f2f}} .banner.bad{{background:#7a1f1f}} .al{{text-align:center;color:#ffb4b4}}
 .sub{{text-align:center;color:#aaa;margin:6px 0 22px}}
 table{{border-collapse:collapse;margin:0 auto;width:100%;max-width:1100px}}
+.srch{{max-width:1100px;margin:0 auto 14px}} #q{{width:100%;box-sizing:border-box;font-size:17px;padding:10px 14px;border-radius:10px;border:1px solid #3a3f48;background:#1e2127;color:#eee}}
+.srch label{{font-size:13px;color:#999;display:inline-block;margin:6px 4px}} #qr .r{{padding:6px 10px;border-bottom:1px solid #262a31;cursor:pointer}} #qr .r:hover{{background:#232833}}
+#qr .d{{color:#7cc4ff;font-weight:600;display:inline-block;width:150px}} #qr .c{{color:#bbb;display:inline-block;width:190px}} #qr .cur{{background:#1d3a24}} #qr .info{{color:#999;padding:6px 10px}}
 #srt{{cursor:pointer;color:#7cc4ff;white-space:nowrap}} th{{text-align:left;color:#999;font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid #333}}
 td{{padding:6px 8px;border-bottom:1px solid #24272d;vertical-align:middle}}
 tr:hover td{{background:#1c1f25}}
@@ -927,6 +931,7 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 <li><b>Legutóbbi / Előző frissítés:</b> ekkor hozott új műsort a rendszer. Rákattintva látod csatornánként: <i>előtte meddig volt → most meddig van</i>. Ha a „most” későbbi, a frissítés rendben továbbvitte a műsort.</li>
 <li><b>A lista:</b> a te csatornáid. <b>Műsor eddig</b> = meddig van adat (alatta az utolsó műsor címe). <b>Most megy</b> = mettől meddig, mi. <b>Frissült</b> = mikor jött utoljára új műsor erre a csatornára, és milyen gyakran (naponta / 2 naponta). A ⭐ prio 1 csatornák mindig elsőként frissülnek, leírással együtt.</li>
 <li><b>Színes csík bal oldalt:</b> 🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb – ritka, többnyire a musor.tv-n sincs még több · 🟥 12 óránál kevesebb – a rendszer magától újra lekéri.</li>
+<li><b>🔎 Keresés:</b> írj be egy címet (pl. egy filmet), és megmutatja, melyik csatornádon, mikor megy – ameddig EPG van (kb. 4 nap). Ékezet nélkül is megtalálja. Találatra kattintva megnyílik az a nap a csatornánál.</li>
 <li><b>Rendezés:</b> a „Műsor eddig” fejlécre kattintva: eredeti sorrend → legkevesebb műsor elöl → legtöbb műsor elöl.</li>
 <li><b>Kattints egy csatornára:</b> lenyílik a teljes műsora. Fent a gombokkal (Ma, Holnap, …) lapozol a napok között. Ami most megy, zölddel ki van emelve. Újra kattintva becsukódik.</li>
 <li><b>📢 Csatorna-változások:</b> ha a musor.tv-n egy csatornát átneveznek, új jön vagy eltűnik, itt sárgán megjelenik. Átnevezésnél az EPG magától átáll. Új csatorna csak akkor kerül be, ha szólsz.</li>
@@ -937,6 +942,8 @@ tr.ch{{cursor:pointer}} tr.open td{{background:#232833}}
 {changes_html}
 {''.join(hist_html)}
 <div class="sub">Utoljára frissült: {g:%Y.%m.%d.} ({_NAPOK[g.weekday()]}) {g:%H:%M} · a te csatornáid: {len(own)} db</div>
+<div class="srch"><input id="q" type="search" placeholder="🔎 Keresés a műsorban, pl. Halálos iramban" autocomplete="off">
+<label><input id="qd" type="checkbox"> a leírásban is</label><div id="qr"></div></div>
 <table><tr><th></th><th>#</th><th></th><th>Csatorna</th><th>Most megy</th><th id="srt" title="Kattints: eredeti sorrend / legkevesebb elöl / legtöbb elöl">Műsor eddig <span id="srtl">⇅</span></th><th>Frissült</th></tr>{''.join(cards)}</table>
 <div class="leg">🟩 rendben: legalább 2 napnyi műsor előre (általában 3–4 nap) · 🟨 kevesebb: ritka, többnyire a musor.tv-n sincs még több ·
 🟥 12 óránál kevesebb: a rendszer magától újra lekéri<br>
@@ -953,6 +960,23 @@ function show(n,day,box){{
   box.innerHTML=h+'</div>';
   box.querySelectorAll('button').forEach(b=>b.onclick=e=>{{e.stopPropagation();show(n,b.dataset.day,box);}});
 }}
+const nz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const dl={{}};D.days.forEach(d=>dl[d[0]]=d[1]);
+const q=document.getElementById('q'),qd=document.getElementById('qd'),qr=document.getElementById('qr');
+function search(){{
+  const w=nz(q.value.trim());if(w.length<2){{qr.innerHTML='';return;}}
+  const res=[];
+  for(const n in D.d) for(const p of D.d[n]) if(nz(p[3]).includes(w)||(qd.checked&&nz(p[4]).includes(w))) res.push([p[0]+p[1],n,p]);
+  res.sort((a,b)=>a[0]<b[0]?-1:1);
+  qr.innerHTML=res.length?res.slice(0,150).map(r=>'<div class="r'+(r[2][5]?' cur':'')+'" data-n="'+r[1]+'" data-day="'+r[2][0]+'"><span class="d">'+(dl[r[2][0]]||r[2][0])+' '+r[2][1]+'–'+r[2][2]+'</span><span class="c">'+esc(D.n[r[1]])+'</span><b>'+esc(r[2][3])+'</b>'+(r[2][5]?' <i>(most megy)</i>':'')+'</div>').join('')+(res.length>150?'<div class="info">… és még '+(res.length-150)+' találat</div>':'')
+    :'<div class="info">Nincs találat az EPG-ben (a te csatornáidon, kb. 4 napra előre).</div>';
+  qr.querySelectorAll('.r').forEach(el=>el.onclick=()=>{{
+    const tr=document.querySelector('tr.ch[data-n="'+el.dataset.n+'"]');
+    let nx=tr.nextElementSibling; if(!(nx&&nx.classList.contains('pg'))){{tr.click();nx=tr.nextElementSibling;}}
+    show(el.dataset.n,el.dataset.day,nx.firstChild);tr.scrollIntoView({{behavior:'smooth',block:'start'}});
+  }});
+}}
+q.oninput=search;qd.onchange=search;
 let mode=0;const tb=document.querySelector('tr.ch').parentNode;const orig=[...document.querySelectorAll('tr.ch')];
 const th=document.getElementById('srt');
 th.onclick=()=>{{
