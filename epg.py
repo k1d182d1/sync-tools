@@ -411,6 +411,17 @@ def load_prio1():
 PRIO1 = load_prio1()
 
 
+def load_musor_on():
+    """data/beallitasok.json "musortv_be": false -> a musor.tv-t egyáltalán nem kérdezzük (főkapcsoló)."""
+    try:
+        return bool(json.loads((ROOT / "data" / "beallitasok.json").read_text(encoding="utf-8")).get("musortv_be", True))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+MUSOR_ON = load_musor_on()
+
+
 def refresh_h(cid):
     """Hány óránként frissüljön egy csatorna: prio 1 24, többi saját 48, többi 72."""
     if FAVORITES and cid not in FAVORITES:
@@ -868,7 +879,8 @@ def make_html(channels, chosen, state, now, alerts):
         if len(groups) < 4 or k in groups:
             groups.setdefault(k, []).append(nm)
     plan = "".join(f"<li><b>{k}</b>: {len(v)} csatorna – {E(', '.join(v[:12]))}{' …' if len(v) > 12 else ''}</li>" for k, v in groups.items())
-    sched_html = (f"<details class='hist'><summary>🕒 <b>Frissítési rend – következő kör: {_kb(next_round, now)}</b> "
+    nxt_txt = _kb(next_round, now) if MUSOR_ON else "kikapcsolva ⏸️"
+    sched_html = (f"<details class='hist'><summary>🕒 <b>Frissítési rend – következő kör: {nxt_txt}</b> "
                   "<span class='lt'>(kattints)</span></summary><ul class='sch'>"
                   f"<li><b>Utolsó kapcsolat a musor.tv-vel:</b> {last_c}</li>"
                   f"<li><b>Következő kör:</b> {_kb(next_round, now)} (a musor.tv-t legfeljebb kb. 3 óránként kérdezzük; a GitHub néha 10–30 percet késik)</li>"
@@ -880,7 +892,11 @@ def make_html(channels, chosen, state, now, alerts):
     banner = ("<div class='banner ok'>✅ MŰKÖDIK</div>" if good else
               "<div class='banner bad'>❌ GOND VAN – szólj Claude-nak</div>"
               + "".join(f"<p class='al'>{E(a)}</p>" for a in alerts))
-    if good and bad:
+    if not MUSOR_ON:
+        banner = ("<div class='banner' style='background:#5a4a12'>⏸️ SZÜNETEL</div>"
+                  "<p class='al' style='color:#e3b341'>A musor.tv-t most egyáltalán nem kérdezzük (a kérésedre leállítva). "
+                  "A meglévő műsor megy, amíg tart. Visszakapcsolni Claude tudja.</p>")
+    elif good and bad:
         banner += (f"<p class='al' style='color:#e3b341'>{bad} csatornán most kevés a műsor - valószínűleg a musor.tv-n "
                    "sincs még több; a rendszer magától újra megnézi. Ha napokig így marad, szólj.</p>")
     days = []
@@ -1106,15 +1122,17 @@ def write_outputs(out_dir, channels, chosen, state, now, log):
     fresh_pct = min(own_pct, other_pct)
     with_data = sum(1 for c in channels if chosen.get(c["id"]))
     alerts = []
-    if own_pct < 50:
+    if not MUSOR_ON:
+        pass  # szándékosan kikapcsolva: nem riasztunk (az info oldal jelzi), a meglévő műsor megy, amíg tart
+    elif own_pct < 50:
         alerts.append(f"ALERT: a saját csatornáidnak csak {own_pct}%-a frissült időben "
                       "(lehet, hogy átalakult az oldal vagy letiltott) - szólj Claude-nak")
-    if other_pct < 50:
+    if MUSOR_ON and other_pct < 50:
         alerts.append(f"ALERT: a többi csatornának csak {other_pct}%-a frissült az elmúlt 96 órában - szólj Claude-nak")
     if not robots_allowed("musor.tv", "/heti/tvmusor/x"):
         alerts.append("ALERT: a musor.tv házirendje (robots.txt) már tiltja a műsoroldalakat, "
                       "a rendszer nem kéri le őket - szólj Claude-nak")
-    if with_data < 0.8 * len(channels):
+    if MUSOR_ON and with_data < 0.8 * len(channels):
         alerts.append(f"ALERT: csak {with_data}/{len(channels)} csatornán van műsor")
     status["health"] = {"musortv_fresh_pct": fresh_pct, "channels_with_data": with_data, "alerts": alerts}
     (out_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1142,7 +1160,10 @@ def run(args):
 
     # kímélet: ha nemrég már kérdeztük a musor.tv-t (pl. feltöltés miatti plusz futás), most csak újraírjuk a fájlt
     rest = not args.full and not args.check_channels and now - state.get("last_musor", 0) < MIN_GAP_MIN * 60
-    if not args.full and now < state.get("pause_until", 0):
+    if not MUSOR_ON:
+        rest = True
+        note("musor.tv: KIKAPCSOLVA (data/beallitasok.json) - egyáltalán nem kérdezzük, csak a meglévő műsort adjuk tovább")
+    elif not args.full and now < state.get("pause_until", 0):
         rest = True
         note("musor.tv: a legutóbbi elutasítás (403) után pihenünk - ez szándékos, nem hiba")
     if rest:
