@@ -1,4 +1,4 @@
 {
- "musortv_be": false,
- "_megjegyzes": "musortv_be: false = a rendszer egyáltalán nem kérdezi a musor.tv-t (a felhasználó kérésére leállítva 2026-12-31, engedélykérés a Gillon Mediától folyamatban). Visszakapcsolás: true."
+ "musortv_be": true,
+ "_megjegyzes": "musortv_be: true = bekapcsolva (2027-01-01 a felhasználó kérésére egy próba). false = egyáltalán nem kérdezzük a musor.tv-t."
 }
